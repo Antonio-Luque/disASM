@@ -6,6 +6,7 @@
 ; ROM routines and system variables
 CLS_LOWER           EQU     $0D6E                       ; Clear the lower part of the display
 CL_ALL              EQU     $0DAF                       ; Clear the whole display area
+BREAK_KEY           EQU     $1F54                       ; Check BREAK key (carry reset if pressed)
 LAST_K              EQU     $5C08                       ; Last key pressed
 
 ; Control characters
@@ -20,6 +21,7 @@ CHR_FLASH           EQU     $12                         ; Flash attribute
 ;            BC = End of instruction to be disassembled ("to")
 ;            DE = Start of string buffer
 ;            IX IY I AF' preserved
+;            If BREAK is pressed, returns to BASIC with "D BREAK - CONT repeats"
 ; Adapted from MONS v4.1 by HiSoft Devpac, (C) 1983
 InputAddresses:
                     call    CLS_LOWER                   ; Clear the lower part of the display
@@ -49,6 +51,8 @@ Get_Address:
                     rst     $10
                     res     5, (iy+1)                   ; Set key pressed flag = off
 Wait_Key:
+                    call    BREAK_KEY                   ; BREAK (CAPS SHIFT + SPACE) pressed?
+                    jr      nc, Cancel                  ; Yes, cancel input
                     bit     5, (iy+1)                   ; Key pressed?
                     jr      z, Wait_Key                 ; No, repeat until key pressed
                     ld      a, CHR_LEFT                 ; Move cursor left
@@ -67,8 +71,9 @@ Wait_Key:
 
 ; ASCII code is between '0' and '9' or between 'A' and 'F'
 Input_OK:
+                    push    af                          ; Store ASCII code
                     rst     $10                         ; Print ASCII code
-                    ld      a, (LAST_K)                 ; Get ASCII code of key pressed in A
+                    pop     af                          ; Restore ASCII code
                     sub     '0'                         ; Convert ASCII to decimal number range
                     cp      10                          ; Is it in range 0..9 ?
                     jr      c, High_Nibble              ; Yes, perform high nibble
@@ -91,8 +96,8 @@ Low_Nibble:
                     rra                                 ; Is it odd ?
                     jr      c, Get_Address              ; Yes, continue with next nibble
                     ld      h, b                        ; Store high byte of address in H
-                    ld      b, 0                        ; Reset high nibble
                     jr      Get_Address                 ; Continue with next nibble
+                                                        ;  (B is overwritten by next high nibble)
 ; Delete key pressed
 Delete:
                     ld      a, c                        ; Get current number of nibbles
@@ -132,3 +137,14 @@ Next_Address:
                     ret     nz                          ; If CAPS LOCK is set, return 
                     res     3, (iy+48)                  ; Reset CAPS LOCK (FLAGS2 system variable)
                     ret
+
+; BREAK pressed: restore CAPS LOCK status and return to BASIC
+Cancel:
+                    pop     de                          ; Discard next string pointer
+                    pop     bc                          ; Discard current number of inputs
+                    pop     af                          ; Restore flags
+                    jr      nz, Report_D                ; If CAPS LOCK was set, keep it
+                    res     3, (iy+48)                  ; Reset CAPS LOCK (FLAGS2 system variable)
+Report_D:
+                    rst     $08                         ; Return to BASIC with
+                    DEFB    $0C                         ;  "D BREAK - CONT repeats"
