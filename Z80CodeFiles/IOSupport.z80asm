@@ -17,7 +17,7 @@ CHR_FLASH           EQU     $12                         ; Flash attribute
 ; IOSupport: Input "from" and "to" addresses from keyboard
 ;  On entry: -
 ;  On exit:  HL = Start of instruction to be disassembled ("from")
-;            BC = End of instrucction to be disassembled ("to"+1)
+;            BC = End of instruction to be disassembled ("to")
 ;            DE = Start of string buffer
 ;            IX IY I AF' preserved
 ; Adapted from MONS v4.1 by HiSoft Devpac, (C) 1983
@@ -126,7 +126,6 @@ Next_Address:
                     call    CL_ALL                      ; Clear display area
                     exx                                 ; HL = "from" address
                     pop     bc                          ; Restore "to" address in BC
-                    inc     bc                          ; Increment "to" address
 
 ; Maintain CAPS LOCK status
                     pop     af                          ; Restore flags

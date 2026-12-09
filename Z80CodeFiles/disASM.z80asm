@@ -27,7 +27,8 @@ Realloc_1           call    InputAddresses-START        ; Input "from" and "to" 
 
 ; Disassembly loop
 DisInstruction:
-                    push    bc                          ; Store "to"+1 address
+                    push    bc                          ; Store "to" address
+                    push    hl                          ; Store start of current instruction
                     push    de                          ; Store string buffer address
 
 Realloc_2           call    DisWrInstruction-START      ; Write fully disassembly instruction in buffer
@@ -39,14 +40,24 @@ Realloc_3           ld      de, kStrBuffer-START        ; DE points to string bu
                     call    PR_STRING                   ; Print string
 
                     pop     de                          ; Restore string buffer address
-                    pop     bc                          ; Restore "to"+1 address
+                    pop     bc                          ; BC = start of current instruction
 
-                    and     a                           ; reset carry flag
-                    sbc     hl, bc                      ; check if reach "to"+1 address
-                    add     hl, bc
-                    jr      c, DisInstruction           ; loop until reach "to"+1 address
+; Stop if the next address has wrapped around $FFFF (next < current)
+                    and     a                           ; Reset carry flag
+                    sbc     hl, bc                      ; Compare next address with current
+                    add     hl, bc                      ; Restore HL (carry is kept)
+                    pop     bc                          ; Restore "to" address (flags unaffected)
+                    jr      c, DisEnd                   ; Wrapped around, so finish
+
+; Loop while next address <= "to" address
+                    and     a                           ; Reset carry flag
+                    sbc     hl, bc                      ; Compare next address with "to"
+                    add     hl, bc                      ; Restore HL (carry and zero are kept)
+                    jr      c, DisInstruction           ; next < "to", so continue
+                    jr      z, DisInstruction           ; next = "to", so continue
 
 ; Return to BASIC: "0 OK, "
+DisEnd:
                     rst     $08
                     DEFB    $FF
 

@@ -18,7 +18,7 @@ Realloc_5           call    StrWrHexByte-START          ; Write as two hex digit
 StrWrHexByte:
                     ld      c, a                        ; Save byte to convert
                     rra                                 ; Shift top nibble to
-                    rra                                 ;  botom four bits..
+                    rra                                 ;  bottom four bits..
                     rra
                     rra
 Realloc_6           call    StrWrHexNibble-START        ; Write top nibble
@@ -36,8 +36,8 @@ StrWrHexNibble:
 ; String: Write character
 ;   On entry: A = Character to write to string buffer
 ;   On exit:  BC DE HL IX IY I AF' BC' DE' HL' preserved
-; The specified character is writted to the string buffer and a null
-; terminator added.
+; The specified character is written to the string buffer and the
+; buffer pointer (self-modified at iStrStart) is advanced. No terminator is added.
 StrWrChar:
                     push    hl                          ; Store HL register
 iStrStart:

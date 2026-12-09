@@ -173,6 +173,7 @@ DisInst:
                     DEFB    $46, $FF, $43, $E7, $01     ; Opcode: $46 - IM   0   ,
                     DEFB    $56, $FF, $43, $E8, $01     ; Opcode: $56 - IM   1   ,
                     DEFB    $5E, $FF, $43, $E9, $01     ; Opcode: $5E - IM   2   ,
+                    DEFB    $70, $FF, $44, $EF, $01     ; Opcode: $70 - IN   (C) ,
                     DEFB    $40, $C7, $44, $C6, $2F     ; Opcode: $40 - IN   r   ,(C)
                     DEFB    $DB, $FF, $44, $23, $03     ; Opcode: $DB - IN   A   ,(n)
                     DEFB    $03, $CF, $45, $08, $01     ; Opcode: $03 - INC  dd  ,
@@ -214,6 +215,7 @@ DisInst:
                     DEFB    $F6, $FF, $51, $02, $01     ; Opcode: $F6 - OR   n   ,
                     DEFB    $BB, $FF, $52, $C1, $01     ; Opcode: $BB - OTDR     ,
                     DEFB    $B3, $FF, $53, $C1, $01     ; Opcode: $B3 - OTIR     ,
+                    DEFB    $71, $FF, $54, $EF, $27     ; Opcode: $71 - OUT  (C) ,0
                     DEFB    $41, $C7, $54, $EF, $06     ; Opcode: $41 - OUT  (C) ,r
                     DEFB    $D3, $FF, $54, $03, $23     ; Opcode: $D3 - OUT  (n) ,A
                     DEFB    $AB, $FF, $55, $C1, $01     ; Opcode: $AB - OUTD     ,
@@ -309,7 +311,9 @@ StrLabels:
                     DEFM    "  to: $"
 
 
-; Relative reallocation addresses ** MUST be below StrLabels **
+; Relative reallocation addresses ** MUST immediately follow StrLabels **
+; InputAddresses prints both labels with PR_STRING, which leaves DE pointing
+; here: that is how the main loop gets the string buffer address (kStrBuffer).
 ; This space is reused for the string buffer and the internal stack
 Realloc_Addrs:
 kStrBuffer:
