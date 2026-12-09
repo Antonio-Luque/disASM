@@ -6,7 +6,7 @@ A Z80 disassembler for the ZX Spectrum, written in Z80 assembly. Based on the Di
 ### Features:
 - Relocatable: can be loaded at any address above RAMTOP.
 - Uses an internal stack.
-- Needs less than 2 Kbytes of RAM (2015 bytes).
+- Needs less than 2 Kbytes of RAM (2017 bytes).
 - Recognizes all documented Z80 instructions and the undocumented ones:
   - Instructions using the IXH, IXL, IYH and IYL registers (e.g. `LD IXH,IXL`).
   - `SLL`.
@@ -18,7 +18,7 @@ A Z80 disassembler for the ZX Spectrum, written in Z80 assembly. Based on the Di
 1. CLEAR \<address\>-1 (default: CLEAR 57599)
 2. LOAD ""CODE \<address\> (default: 57600)
 3. RANDOMIZE USR \<address\>
-4. Input the "from" address (in hexadecimal, 4 digits) to start disassembly and the "to" address (in hexadecimal, 4 digits) to end disassembly. DELETE removes the last digit typed and BREAK cancels the input.
+4. Input the "from" address to start disassembly and the "to" address to end disassembly, in hexadecimal (up to 4 digits; press ENTER if you type fewer, e.g. 38 ENTER for $0038). DELETE removes the last digit typed and BREAK cancels the input.
  
 Disassembly stops after the last instruction that starts at or before the "to" address, or when the end of memory ($FFFF) is reached. When the screen is full, the ROM asks "scroll?": press any key to continue, or N, SPACE or BREAK to stop.
  
