@@ -1,0 +1,62 @@
+disASM - Z80 disassembler for the ZX Spectrum
+Copyright (C) 2024-2026 Antonio Luque
+ 
+disASM is a derived work of the Small Computer Monitor (SCM) by
+Stephen C Cousins. In accordance with the SCM copyright notice, which is
+reproduced below, disASM is distributed free of charge under the same terms,
+which also apply to any work derived from it:
+ 
+  - You are free to use this software for non-commercial purposes provided
+    it retains this notice (including the SCM copyright notice below) and
+    is clearly credited where appropriate.
+ 
+  - You are free to modify this software as you see fit for your own use.
+    You may also distribute derived works provided they remain free of
+    charge, are appropriately credited and grant the same freedoms.
+ 
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM THE USE OF THIS SOFTWARE.
+ 
+ 
+Third-party material
+--------------------
+ 
+* Disassembler support (DisSupport.z80asm, DisData.z80asm, Strings.z80asm
+  and Utilities.z80asm): based on the Small Computer Monitor (SCM) by
+  Stephen C Cousins. See the SCM copyright notice below.
+ 
+* Reallocation routine (Reallocation.z80asm) and address input routine
+  (IOSupport.z80asm): adapted from code disassembled from MONS v4.1, part of
+  HiSoft Devpac, (C) 1983 HiSoft. Copyright in the original code remains
+  with its owners.
+ 
+* Rom/ZxSpectrum48.rom: ZX Spectrum 48K ROM, (C) 1982 Sinclair Research Ltd,
+  now owned by Amstrad. It is included unmodified for use with the emulator
+  of the development environment. Amstrad have kindly given their permission
+  for the redistribution of their copyrighted material but retain that
+  copyright.
+ 
+ 
+SCM copyright notice
+--------------------
+ 
+**************************************************************
+**                     Copyright notice                     **
+**                                                          **
+**  This software is very nearly 100% my own work so I am   **
+**  entitled to claim copyright and to grant licences to    **
+**  others.                                                 **
+**                                                          **
+**  You are free to use this software for non-commercial    **
+**  purposes provided it retains this copyright notice and  **
+**  is clearly credited to me where appropriate.            **
+**                                                          **
+**  You are free to modify this software as you see fit     **
+**  for your own use. You may also distribute derived       **
+**  works provided they remain free of charge, are          **
+**  appropriately credited and grant the same freedoms.     **
+**                                                          **
+**                    Stephen C Cousins                     **
+**************************************************************
+ 
