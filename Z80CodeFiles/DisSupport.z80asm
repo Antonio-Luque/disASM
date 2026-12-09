@@ -20,6 +20,7 @@ kDisH               EQU     $6E                         ; Operation string 'H'
 kDisL               EQU     $71                         ; Operation string 'L'
 kDisOpMask:         EQU     $3F                         ; Operand 1 mask to exclude pre-code bits
 kDisRegs            EQU     $0E                         ; Substitution string 'BCDEHL-A'
+kDisRstAddr         EQU     $13                         ; Substitution string for RST addresses
 
 ; Control characters
 CHR_ENTER           EQU     $0D
@@ -242,6 +243,12 @@ DoneShift:
 ; C is now the offset into the substitute string
 Single:
                     ld      a, e                        ; Substitute string number
+                    cp      kDisRstAddr                 ; RST address?
+                    jr      nz, NotRstAddr              ; No, so skip
+                    ld      a, '$'                      ; Yes, so write '$' before
+Realloc_54          call    StrWrChar-START             ;  the hex address
+                    ld      a, e                        ; Restore substitute string number
+NotRstAddr:
 Realloc_25          call    FindStringInList-START      ; Get start of string (=HL)
                     ld      a, c                        ; Offset into string
                     add     a, l                        ; Add to start of string
