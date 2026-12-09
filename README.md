@@ -1,15 +1,36 @@
 # disASM
-![Screenshot](https://github.com/Antonio-Luque/disASM/blob/main/disASM.png)
-
-A Disassembler for ZX Spectrum. Based on Disassembler support from Small Computer Monitor ([SCM](https://smallcomputercentral.com/small-computer-monitor/small-computer-monitor-v1-0/ )) by Stephen C Cousins.
-
+![Screenshot](disASM.png)
+ 
+A Z80 disassembler for the ZX Spectrum, written in Z80 assembly. Based on the Disassembler support from Small Computer Monitor ([SCM](https://smallcomputercentral.com/small-computer-monitor/small-computer-monitor-v1-0/)) by Stephen C Cousins.
+ 
 ### Features:
-- Can be loaded at any RAM address (below the System Variables).
+- Relocatable: can be loaded at any address above RAMTOP.
 - Uses an internal stack.
-- Recognizes undocumented opcodes related to IXH, IXL, IYH and IYL registers.
-- Needs less than 2 Kbytes of RAM.
-
+- Needs less than 2 Kbytes of RAM (1990 bytes).
+- Recognizes all documented Z80 instructions and the undocumented ones:
+  - Instructions using the IXH, IXL, IYH and IYL registers (e.g. `LD IXH,IXL`).
+  - `SLL`.
+  - `DD CB` / `FD CB` instructions that also copy the result to a register (e.g. `RLC (IX+$05),B`).
+  - `IN (C)` and `OUT (C),0`.
+- Shows the destination address of `JR` and `DJNZ` instructions.
+ 
 ### Usage:
-1. LOAD ""CODE \<address\> (default: 57600)
-2. RANDOMIZE USR \<address\>
-3. Input "from" address (in hexadecimal) to start disassembly and "to" address (in hexadecimal) to end disassembly.
+1. CLEAR \<address\>-1 (default: CLEAR 57599)
+2. LOAD ""CODE \<address\> (default: 57600)
+3. RANDOMIZE USR \<address\>
+4. Input the "from" address (in hexadecimal, 4 digits) to start disassembly and the "to" address (in hexadecimal, 4 digits) to end disassembly. DELETE removes the last digit typed.
+ 
+Disassembly stops after the last instruction that starts at or before the "to" address, or when the end of memory ($FFFF) is reached. When the screen is full, the ROM asks "scroll?": press any key to continue, or N, SPACE or BREAK to stop.
+ 
+Once loaded, disASM can be run again with RANDOMIZE USR \<address\>.
+ 
+### Building:
+The project was developed with SpectNetIDE. The source code also assembles unchanged with the Klive Z80 Assembler. The main file is `Z80CodeFiles/disASM.z80asm`.
+ 
+### Credits and license:
+- Disassembler support: Small Computer Monitor (SCM) by Stephen C Cousins.
+- Reallocation and address input routines: adapted from MONS v4.1, HiSoft Devpac, (C) 1983 HiSoft.
+- ZX Spectrum adaptation: Antonio Luque.
+ 
+disASM is free software for non-commercial use. See [LICENSE](LICENSE) for details.
+ 
