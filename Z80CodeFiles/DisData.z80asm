@@ -311,9 +311,7 @@ StrLabels:
                     DEFM    "  to: $"
 
 
-; Relative reallocation addresses ** MUST immediately follow StrLabels **
-; InputAddresses prints both labels with PR_STRING, which leaves DE pointing
-; here: that is how the main loop gets the string buffer address (kStrBuffer).
+; Relative reallocation addresses
 ; This space is reused for the string buffer and the internal stack
 Realloc_Addrs:
 kStrBuffer:
@@ -374,5 +372,6 @@ kStrBuffer:
                     DEFW    Realloc_52-START+1
                     DEFW    Realloc_53-START+1
                     DEFW    Realloc_54-START+1
+                    DEFW    Realloc_55-START+1
                     DEFW    $0000                       ; The stack begins here
 END

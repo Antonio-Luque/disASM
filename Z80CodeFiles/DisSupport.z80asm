@@ -301,8 +301,7 @@ SubEnd:
 
 ; Disassembler: Write full disassembly to string buffer
 ;   On entry: HL = Start of instruction to be disassembled
-;             DE = String buffer address (kStrBuffer)
-;   On exit:  String buffer = length byte + address, opcodes and mnemonic
+;   On exit:  String buffer (kStrBuffer) = length byte + address, opcodes and mnemonic
 ;             HL = Start address of next instruction
 ;             A BC DE IX changed
 ;             IY I AF' BC' DE' HL' preserved
@@ -311,7 +310,7 @@ DisWrInstruction:
 
 ; Fill string buffer for address and opcodes with spaces
                     ld      b, 16                       ; B = buffer length (loop counter)
-                    inc     de                          ; Move DE to string buffer
+Realloc_55          ld      de, kStrBuffer-START+1      ; DE points to string buffer (after length byte)
                     ld      a, ' '                      ; Set space character
 SpcLoop
                     ld      (de), a                     ; Put a space on the string buffer

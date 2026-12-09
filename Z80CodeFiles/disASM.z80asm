@@ -25,36 +25,38 @@ Init:
 
 Realloc_1           call    InputAddresses-START        ; Input "from" and "to" addresses from keyboard
 
-; Disassembly loop
+; Disassembly loop: HL = current address, BC = "to" address
 DisInstruction:
                     push    bc                          ; Store "to" address
-                    push    hl                          ; Store start of current instruction
-                    push    de                          ; Store string buffer address
+                    push    hl                          ; Store current address
 
-Realloc_2           call    DisWrInstruction-START      ; Write fully disassembly instruction in buffer
+Realloc_2           call    DisWrInstruction-START      ; Write line in buffer, HL = next address
 Realloc_3           ld      de, kStrBuffer-START        ; DE points to string buffer
                     ld      a, (de)                     ; Get string length
                     ld      c, a                        ; BC = length of the string
                     ld      b, 0
                     inc     de                          ; Move DE to the start of the string
-                    call    PR_STRING                   ; Print string
+                    call    PR_STRING                   ; Print line
 
-                    pop     de                          ; Restore string buffer address
-                    pop     bc                          ; BC = start of current instruction
+                    pop     bc                          ; BC = current address
 
 ; Stop if the next address has wrapped around $FFFF (next < current)
-                    and     a                           ; Reset carry flag
-                    sbc     hl, bc                      ; Compare next address with current
-                    add     hl, bc                      ; Restore HL (carry is kept)
-                    pop     bc                          ; Restore "to" address (flags unaffected)
-                    jr      c, DisEnd                   ; Wrapped around, so finish
+; (16-bit compare: only the final carry of next - current matters)
+                    ld      a, l                        ; Low bytes: next - current
+                    sub     c
+                    ld      a, h                        ; High bytes (ld does not affect flags)
+                    sbc     a, b                        ; Carry set if next < current
+                    jr      c, DisEnd                   ; Wrapped around, so finish (RST $08
+                                                        ;  restores the BASIC stack, so the
+                                                        ;  "to" address left on it does not matter)
+                    pop     bc                          ; BC = "to" address
 
-; Loop while next address <= "to" address
-                    and     a                           ; Reset carry flag
-                    sbc     hl, bc                      ; Compare next address with "to"
-                    add     hl, bc                      ; Restore HL (carry and zero are kept)
-                    jr      c, DisInstruction           ; next < "to", so continue
-                    jr      z, DisInstruction           ; next = "to", so continue
+; Continue while next address <= "to" address
+                    ld      a, c                        ; Low bytes: "to" - next
+                    sub     l
+                    ld      a, b                        ; High bytes (ld does not affect flags)
+                    sbc     a, h                        ; Carry set if "to" < next
+                    jr      nc, DisInstruction          ; next <= "to", so continue
 
 ; Return to BASIC: "0 OK, "
 DisEnd:

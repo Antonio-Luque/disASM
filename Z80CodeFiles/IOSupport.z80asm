@@ -19,7 +19,6 @@ CHR_FLASH           EQU     $12                         ; Flash attribute
 ;  On entry: -
 ;  On exit:  HL = Start of instruction to be disassembled ("from")
 ;            BC = End of instruction to be disassembled ("to")
-;            DE = Start of string buffer
 ;            IX IY I AF' preserved
 ;            If BREAK is pressed, returns to BASIC with "D BREAK - CONT repeats"
 ; Adapted from MONS v4.1 by HiSoft Devpac, (C) 1983
