@@ -124,6 +124,8 @@ DisString:
                     DEFC    "L"                         ; String $71 = L
                     DEFC    "IXL"                       ; String $72 = IXL
                     DEFC    "IYL"                       ; String $73 = IYL
+                    DEFC    "DEFB $"                    ; String $74 = DEFB $
+                    DEFC    ",$"                        ; String $75 = ,$
 
 
 ; Instruction table: (DisInst)
@@ -373,5 +375,13 @@ kStrBuffer:
                     DEFW    Realloc_53-START+1
                     DEFW    Realloc_54-START+1
                     DEFW    Realloc_55-START+1
+                    DEFW    Realloc_56-START+1
+                    DEFW    Realloc_57-START+1
+                    DEFW    Realloc_58-START+1
+                    DEFW    Realloc_59-START+1
+                    DEFW    Realloc_60-START+1
+                    DEFW    Realloc_61-START+1
+                    DEFW    Realloc_62-START+1
+                    DEFW    Realloc_63-START+2          ; ld (nn),bc
                     DEFW    $0000                       ; The stack begins here
 END

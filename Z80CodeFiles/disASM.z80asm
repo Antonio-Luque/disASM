@@ -24,6 +24,7 @@ Init:
                     ld      sp, hl                      ; Move stack at bottom of Realloc_Addrs
 
 Realloc_1           call    InputAddresses-START        ; Input "from" and "to" addresses from keyboard
+Realloc_63          ld      (iDataTo-START+1), bc       ; Store "to" address for data mode
 
 ; Disassembly loop: HL = current address, BC = "to" address
 DisInstruction:

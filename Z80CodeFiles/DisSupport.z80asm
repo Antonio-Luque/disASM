@@ -21,6 +21,8 @@ kDisL               EQU     $71                         ; Operation string 'L'
 kDisOpMask:         EQU     $3F                         ; Operand 1 mask to exclude pre-code bits
 kDisRegs            EQU     $0E                         ; Substitution string 'BCDEHL-A'
 kDisRstAddr         EQU     $13                         ; Substitution string for RST addresses
+kDisDEFB            EQU     $74                         ; String 'DEFB $'
+kDisComma           EQU     $75                         ; String ',$'
 
 ; Control characters
 CHR_ENTER           EQU     $0D
@@ -319,7 +321,10 @@ SpcLoop
 
 Realloc_29          ld      ix, DisInst-START           ; Start of instruction table
 Realloc_30          ld      (iStrStart-START+1), de     ; Initialise string for mnemonic
-Realloc_31          call    DisWrMnemonic-START         ; Disassembly Mnemonic pointed by HL
+Realloc_58          ld      a, (iCursor-START+1)        ; Get mode (cursor letter)
+                    cp      'D'                         ; Data mode?
+Realloc_31          call    nz, DisWrMnemonic-START     ; No, disassembly mnemonic pointed by HL
+Realloc_59          call    z, DisWrData-START          ; Yes, write data bytes (DEFB)
 
 ; Add disassembly address and opcodes
                     ld      b, a                        ; B = instruction length (loop counter)
@@ -349,6 +354,42 @@ Opcode:
 Realloc_38          call    StrWrHexByte-START          ; Write as hex byte
                     inc     hl                          ; Point to next byte 
                     djnz    Opcode                      ; Loop until all hex bytes written
+                    ret
+
+
+; Disassembler: Write data bytes to string buffer
+;   On entry: HL = Start of data
+;   On exit:  "DEFB $xx,$xx,$xx" written to string buffer (up to 3 bytes,
+;             the line ends at the "to" address)
+;             A = Number of bytes (1 to 3)
+;             B C DE HL changed (HL is restored by caller)
+;             IX IY I AF' BC' DE' HL' preserved
+DisWrData:
+                    ld      b, 3                        ; Maximum number of bytes per line
+                    ld      a, kDisDEFB                 ; First string: "DEFB $"
+DataLoop:
+Realloc_60          call    DisWrString-START           ; Write "DEFB $" or ",$"
+                    ld      a, (hl)                     ; Get data byte
+Realloc_61          call    StrWrHexByte-START          ; Write it as hex byte
+iDataTo:
+                    ld      de, $0000                   ; DE = "to" address (self-modified)
+                    ld      a, l                        ; Is this byte at the "to" address?
+                    cp      e
+                    jr      nz, NotLast                 ; No, so continue
+                    ld      a, h
+                    cp      d
+                    jr      nz, NotLast                 ; No, so continue
+                    dec     b                           ; Yes, count this byte
+                    jr      DataEnd                     ;  and finish the line
+NotLast:
+                    inc     hl                          ; Point to next byte
+                    ld      a, kDisComma                ; Next string: ",$"
+                    djnz    DataLoop                    ; Loop for each byte
+DataEnd:
+                    ld      a, CHR_ENTER                ; End of line
+Realloc_62          call    StrWrChar-START
+                    ld      a, 3                        ; Number of bytes = 3 - B
+                    sub     b
                     ret
 
 

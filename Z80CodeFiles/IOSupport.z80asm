@@ -18,6 +18,8 @@ CHR_FLASH           EQU     $12                         ; Flash attribute
 ; IOSupport: Input "from" and "to" addresses from keyboard
 ; Each address is typed with 1 to 4 hex digits: ENTER accepts fewer than 4,
 ; DELETE removes the last digit and BREAK cancels the input
+; ENTER with no digits toggles code/data mode, shown by the cursor ('C' or 'D');
+; the mode is kept between executions
 ;  On entry: -
 ;  On exit:  HL = Start of instruction to be disassembled ("from")
 ;            BC = End of instruction to be disassembled ("to")
@@ -66,7 +68,8 @@ Get_Address:
                     rst     $10
                     ld      a, 1
                     rst     $10
-                    ld      a, 'C'                      ; Print 'C' cursor
+iCursor:
+                    ld      a, 'C'                      ; Print cursor: 'C' = code, 'D' = data (self-modified)
                     rst     $10
                     ld      a, CHR_FLASH                ; Deactivate flash attribute
                     rst     $10
@@ -138,8 +141,12 @@ Next_Address:
 Enter:
                     ld      a, c                        ; Get current number of digits
                     or      a                           ; Is it = 0 ?
-                    jr      z, Get_Address              ; Yes, nothing to accept
-                    jr      Next_Address                ; No, store address
+                    jr      nz, Next_Address            ; No, store address
+; Enter with no digits: toggle code/data mode (cursor 'C' <-> 'D')
+Realloc_56          ld      a, (iCursor-START+1)        ; Get cursor letter
+                    xor     'C'^'D'                     ; Swap 'C' and 'D'
+Realloc_57          ld      (iCursor-START+1), a        ; Store new cursor letter (= mode)
+                    jr      Get_Address                 ; Print new cursor
 
 ; BREAK pressed: restore CAPS LOCK status and return to BASIC
 Cancel:
