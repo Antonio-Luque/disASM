@@ -6,7 +6,7 @@ A Z80 disassembler for the ZX Spectrum, written in Z80 assembly. Based on the Di
 ### Features:
 - Relocatable: can be loaded at any address above RAMTOP.
 - Uses an internal stack.
-- Needs about 2 Kbytes of RAM (2079 bytes).
+- Needs less than 2 Kbytes of RAM (2044 bytes).
 - Recognizes all documented Z80 instructions and the undocumented ones:
   - Instructions using the IXH, IXL, IYH and IYL registers (e.g. `LD IXH,IXL`).
   - `SLL`.

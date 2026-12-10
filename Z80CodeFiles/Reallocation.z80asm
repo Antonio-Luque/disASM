@@ -10,37 +10,33 @@
 ;             BC = address of program start
 ;   On exit:  BC IX IY I AF' BC' DE' HL' preserved
 Reallocation:
-                    ld      e, (hl)                     ; DE = relative reallocation address
+                    ld      a, (hl)                     ; Get distance to next reallocation address
+                    inc     hl                          ; Move HL to next table entry
+                    or      a                           ; End of table?
+                    jr      z, Re_Entry                 ; Yes, reallocation finished
+                    add     a, e                        ; DE = DE + distance
+                    ld      e, a                        ;  (relative address of the parameter
+                    jr      nc, NoCarry                 ;   of the instruction at 'Realloc_X')
+                    inc     d
+NoCarry:
+                    push    hl                          ; Store table pointer
+                    ld      h, d                        ; HL = relative address of the parameter
+                    ld      l, e
+                    add     hl, bc                      ; HL = absolute address of the parameter
+                    ld      a, (hl)                     ; Add START address (BC) to the parameter
+                    add     a, c
+                    ld      (hl), a
                     inc     hl
-                    ld      d, (hl)
-                    inc     hl                          ; Move HL to next relative reallocation address
-                    ld      a, d                        ; last address?
-                    or      e
-                    jr      z, Re_Entry                 ; yes, reallocation finished
+                    ld      a, (hl)
+                    adc     a, b
+                    ld      (hl), a
+                    pop     hl                          ; Restore table pointer
+                    jr      Reallocation                ; Repeat for next entry
 
-                    ex      de, hl                      ; HL = relative reallocation address
-                    add     hl, bc                      ; HL points to address parameter of the instr. at 'Realloc_X'
-                    push    de                          ; Store next relative reallocation address
-                    push    hl                          ; Store pointer to address parameter of the instruction
-                    ld      e, (hl)                     ; Save the content of the address parameter in DE
-                    inc     hl
-                    ld      d, (hl)
-                    ex      de, hl                      ; Calculate absolute address in HL
-                    add     hl, bc
-                    ex      de, hl                      ; DE = absolute address parameter of the instruction
-                    pop     hl                          ; Restore pointer to address parameter of the instruction
-                    ld      (hl), e                     ; Update address parameter of the instruction with calculated
-                    inc     hl                          ;   absolute address
-                    ld      (hl), d
-                    pop     hl                          ; Restore next relative reallocation address
-                    jr      Reallocation                ; Repeat again
-
-; From this point on, all address parameters of the instructions pointed to by the 'Realloc_X' tags
-;  have been updated with the corresponding absolute address.
 
 Re_Entry:
 ; Put 'JP Init' at the start of program for the re-entry
                     ld      a, $C3                      ; 'JP' opcode
-Realloc_A           ld      ($0000), a                  ; Put it at program start
-Realloc_B           ld      hl, Init-START              ; HL points to Init
-Realloc_C           ld      ($0001), hl                 ; Put Init address as parameter of JP instruction
+Realloc_1           ld      ($0000), a                  ; Put it at program start
+Realloc_2           ld      hl, Init-START              ; HL points to Init
+Realloc_3           ld      ($0001), hl                 ; Put Init address as parameter of JP instruction

@@ -11,7 +11,7 @@
 FindStringInList:
                     push    bc
 
-Realloc_53          ld      hl, DisString-START         ; Start of string list
+Realloc_66          ld      hl, DisString-START         ; Start of string list
                     ld      b, a                        ; Get string number
 NextChar:
                     bit     7, (hl)                     ; End of string?

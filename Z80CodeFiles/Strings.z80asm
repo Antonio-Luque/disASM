@@ -10,7 +10,7 @@
 ;   On exit:  B DE HL IX IY I AF' BC' DE' HL' preserved
 StrWrHexWord:
                     ld      a, d                        ; Get hi byte
-Realloc_5           call    StrWrHexByte-START          ; Write as two hex digits
+Realloc_11          call    StrWrHexByte-START          ; Write as two hex digits
                     ld      a, e                        ; Get lo byte
 ; String: Write hex byte to string buffer
 ;   On entry: A = Hex byte
@@ -21,7 +21,7 @@ StrWrHexByte:
                     rra                                 ;  bottom four bits..
                     rra
                     rra
-Realloc_6           call    StrWrHexNibble-START        ; Write top nibble
+Realloc_12          call    StrWrHexNibble-START        ; Write top nibble
                     ld      a, c                        ; Restore byte to convert
 ; String: Write hex nibble to string buffer
 ;   On entry: A = Hex nibble
@@ -44,6 +44,6 @@ iStrStart:
                     ld      hl, $0000                   ; HL points to current empty position of the string
                     ld      (hl), a                     ; Store character at string position
                     inc     hl                          ; Move HL to next empty position
-Realloc_7           ld      (iStrStart-START+1), hl     ; Update pointer to current empty position
+Realloc_13          ld      (iStrStart-START+1), hl     ; Update pointer to current empty position
                     pop     hl                          ; Restore HL register
                     ret

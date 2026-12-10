@@ -7,12 +7,12 @@
 CLS_LOWER           EQU     $0D6E                       ; Clear the lower part of the display
 CL_ALL              EQU     $0DAF                       ; Clear the whole display area
 BREAK_KEY           EQU     $1F54                       ; Check BREAK key (carry reset if pressed)
+OUT_FLASH           EQU     $18C1                       ; Print a flashing character (uses BC' DE' HL')
 LAST_K              EQU     $5C08                       ; Last key pressed
 
 ; Control characters
 CHR_LEFT            EQU     $08                         ; Move cursor backwards
 CHR_DELETE          EQU     $0C                         ; Delete
-CHR_FLASH           EQU     $12                         ; Flash attribute
 
 
 ; IOSupport: Input "from" and "to" addresses from keyboard
@@ -23,7 +23,7 @@ CHR_FLASH           EQU     $12                         ; Flash attribute
 ;  On entry: -
 ;  On exit:  HL = Start of instruction to be disassembled ("from")
 ;            BC = End of instruction to be disassembled ("to")
-;            IX IY I AF' preserved
+;            IX IY I AF' preserved (BC' DE' HL' are changed by the ROM)
 ;            If BREAK is pressed, returns to BASIC with "D BREAK - CONT repeats"
 ; Adapted from MONS v4.1 by HiSoft Devpac, (C) 1983
 InputAddresses:
@@ -33,7 +33,7 @@ InputAddresses:
                     push    af                          ; Store flags to maintain status
                     set     3, (iy+48)                  ; Set CAPS LOCK (FLAGS2 system variable)
 
-Realloc_4           ld      de, StrLabels-START         ; DE points to "from" string
+Realloc_8           ld      de, StrLabels-START         ; DE points to "from" string
                     ld      b, 2                        ; Number of inputs: "from" and "to" (loop counter)
 Print_Label:
                     push    bc                          ; Store current number of inputs
@@ -64,17 +64,9 @@ Del_Shift:
                                                         ; Continue into Get_Address
 
 Get_Address:
-                    ld      a, CHR_FLASH                ; Activate flash attribute
-                    rst     $10
-                    ld      a, 1
-                    rst     $10
 iCursor:
-                    ld      a, 'C'                      ; Print cursor: 'C' = code, 'D' = data (self-modified)
-                    rst     $10
-                    ld      a, CHR_FLASH                ; Deactivate flash attribute
-                    rst     $10
-                    xor     a
-                    rst     $10
+                    ld      a, 'C'                      ; Cursor: 'C' = code, 'D' = data (self-modified)
+                    call    OUT_FLASH                   ; Print it flashing
                     res     5, (iy+1)                   ; Set key pressed flag = off
 Wait_Key:
                     call    BREAK_KEY                   ; BREAK (CAPS SHIFT + SPACE) pressed?
@@ -88,24 +80,20 @@ Wait_Key:
                     jr      z, Enter                    ; Yes, accept address with fewer digits
                     cp      CHR_DELETE                  ; Is it Delete?
                     jr      z, Delete                   ; Yes, perform deleting of previous character
-                    cp      '0'                         ; Is it < '0' ?
-                    jr      c, Get_Address              ; Yes, repeat key input
-                    cp      'G'                         ; Is it >= 'G' ?
-                    jr      nc, Get_Address             ; Yes, repeat key input
-                    cp      ':'                         ; Is it < ':' ?
-                    jr      c, Input_OK                 ; Yes, perform key input
-                    cp      'A'                         ; Is it < 'A' ?
-                    jr      c, Get_Address              ; Yes, repeat key input
-
-; ASCII code is between '0' and '9' or between 'A' and 'F'
-Input_OK:
-                    push    af                          ; Store ASCII code
-                    rst     $10                         ; Print ASCII code
-                    pop     af                          ; Restore ASCII code
-                    sub     '0'                         ; Convert ASCII to decimal number range
+; Convert ASCII to value and check it is a hex digit
+                    sub     '0'                         ; '0'..'9' -> 0..9
                     cp      10                          ; Is it in range 0..9 ?
-                    jr      c, Add_Digit                ; Yes, add digit
-                    sub     'A'-'0'-10                  ; No, convert to range A..F
+                    jr      c, Input_OK                 ; Yes, valid digit
+                    sub     'A'-'0'-10                  ; 'A'..'F' -> 10..15
+                    cp      10                          ; Between '9' and 'A' ?
+                    jr      c, Get_Address              ; Yes, not valid
+                    cp      16                          ; Below '0' or above 'F' ?
+                    jr      nc, Get_Address             ; Yes, not valid
+Input_OK:
+                    push    af                          ; Store digit value
+                    ld      a, (LAST_K)                 ; Print ASCII code of key pressed
+                    rst     $10
+                    pop     af                          ; Restore digit value
 Add_Digit:
                     add     hl, hl                      ; HL = HL * 16
                     add     hl, hl
@@ -119,17 +107,15 @@ Add_Digit:
                     jr      nz, Get_Address             ; No, continue with next digit
 ; Store "from" address and prepare input of "to" address
 Next_Address:
-                    exx                                 ; Store address in HL'
                     pop     de                          ; Restore next string pointer
                     pop     bc                          ; Restore current number of inputs
+                    push    hl                          ; Store address on the stack
                     djnz    Print_Label                 ; Repeat for each address
 
-; The "from" and "to" addresses are in HL and HL' respectively
-                    exx                                 ; HL = "to" address, HL' = "from" address
-                    push    hl                          ; Store "to" address
+; The "from" and "to" addresses are on the stack
                     call    CL_ALL                      ; Clear display area
-                    exx                                 ; HL = "from" address
-                    pop     bc                          ; Restore "to" address in BC
+                    pop     bc                          ; BC = "to" address
+                    pop     hl                          ; HL = "from" address
 
 ; Maintain CAPS LOCK status
                     pop     af                          ; Restore flags
@@ -143,15 +129,19 @@ Enter:
                     or      a                           ; Is it = 0 ?
                     jr      nz, Next_Address            ; No, store address
 ; Enter with no digits: toggle code/data mode (cursor 'C' <-> 'D')
-Realloc_56          ld      a, (iCursor-START+1)        ; Get cursor letter
+Realloc_9           ld      a, (iCursor-START+1)        ; Get cursor letter
                     xor     'C'^'D'                     ; Swap 'C' and 'D'
-Realloc_57          ld      (iCursor-START+1), a        ; Store new cursor letter (= mode)
+Realloc_10          ld      (iCursor-START+1), a        ; Store new cursor letter (= mode)
                     jr      Get_Address                 ; Print new cursor
 
 ; BREAK pressed: restore CAPS LOCK status and return to BASIC
 Cancel:
                     pop     de                          ; Discard next string pointer
-                    pop     bc                          ; Discard current number of inputs
+                    pop     bc                          ; B = current number of inputs (2 = "from", 1 = "to")
+                    dec     b                           ; Typing "from"?
+                    jr      nz, Cancel_Caps             ; Yes, so flags are on top of the stack
+                    pop     af                          ; No, discard "from" address
+Cancel_Caps:
                     pop     af                          ; Restore flags
                     jr      nz, Report_D                ; If CAPS LOCK was set, keep it
                     res     3, (iy+48)                  ; Reset CAPS LOCK (FLAGS2 system variable)

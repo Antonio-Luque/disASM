@@ -14,6 +14,7 @@ PR_STRING           EQU     $203C                       ; Print string ROM routi
 Main:
                     ld      hl, Realloc_Addrs-START     ; HL points to relative address of Realloc_Addrs
                     add     hl, bc                      ; Move HL to absolute address of reallocation addresses
+                    ld      de, 0                       ; DE = relative address (distances are added)
 ; Avoid 'call Reallocation'
                     #include "Reallocation.z80asm"      ; Realloc. pointers and calls pointed to by the 'Realloc_X' tags
 
@@ -23,16 +24,16 @@ Init:
                     add     hl, bc                      ; Move HL to absolute address of stack addresses
                     ld      sp, hl                      ; Move stack at bottom of Realloc_Addrs
 
-Realloc_1           call    InputAddresses-START        ; Input "from" and "to" addresses from keyboard
-Realloc_63          ld      (iDataTo-START+1), bc       ; Store "to" address for data mode
+Realloc_4           call    InputAddresses-START        ; Input "from" and "to" addresses from keyboard
+Realloc_5           ld      (iDataTo-START+1), bc       ; Store "to" address for data mode
 
 ; Disassembly loop: HL = current address, BC = "to" address
 DisInstruction:
                     push    bc                          ; Store "to" address
                     push    hl                          ; Store current address
 
-Realloc_2           call    DisWrInstruction-START      ; Write line in buffer, HL = next address
-Realloc_3           ld      de, kStrBuffer-START        ; DE points to string buffer
+Realloc_6           call    DisWrInstruction-START      ; Write line in buffer, HL = next address
+Realloc_7           ld      de, kStrBuffer-START        ; DE points to string buffer
                     ld      a, (de)                     ; Get string length
                     ld      c, a                        ; BC = length of the string
                     ld      b, 0

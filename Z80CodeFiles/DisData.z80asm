@@ -8,20 +8,25 @@
 ; value. Instead they are tightly packed with the end of each string 
 ; indicated by the last character having bit 7 set.
 DisString:
-                    DEFB    $80
-                    DEFC    "\0"                        ; String $01 = 
-                    DEFC    "n"                         ; String $02 = n
-                    DEFC    "(n)"                       ; String $03 = (n)
-                    DEFC    "nn"                        ; String $04 = nn
-                    DEFC    "(nn)"                      ; String $05 = (nn)
-                    DEFC    "r"                         ; String $06 = r
-                    DEFC    "r2"                        ; String $07 = r2
-                    DEFC    "dd"                        ; String $08 = dd
-                    DEFC    "qq"                        ; String $09 = qq
-                    DEFC    "c"                         ; String $0A = c
-                    DEFC    "cc"                        ; String $0B = cc
-                    DEFC    "t"                         ; String $0C = t
-                    DEFC    "b"                         ; String $0D = b
+                    DEFB    $80                         ; String $00 (empty): FindStringInList counts
+                                                        ;  end markers, so string N follows N of them
+                    DEFC    "\0"                        ; String $01 = (empty)
+; Strings $02 to $0D are operand types: DisWrOperand builds them from
+; DisOperandTable and never prints them, so they are empty strings ($80)
+; that only keep the numbering. In SCM they hold the operand names because
+; its in-line assembler searches this list and reads $80 as end of list.
+                    DEFB    $80                         ; String $02 = n (operand type, never printed)
+                    DEFB    $80                         ; String $03 = (n) (operand type, never printed)
+                    DEFB    $80                         ; String $04 = nn (operand type, never printed)
+                    DEFB    $80                         ; String $05 = (nn) (operand type, never printed)
+                    DEFB    $80                         ; String $06 = r (operand type, never printed)
+                    DEFB    $80                         ; String $07 = r2 (operand type, never printed)
+                    DEFB    $80                         ; String $08 = dd (operand type, never printed)
+                    DEFB    $80                         ; String $09 = qq (operand type, never printed)
+                    DEFB    $80                         ; String $0A = c (operand type, never printed)
+                    DEFB    $80                         ; String $0B = cc (operand type, never printed)
+                    DEFB    $80                         ; String $0C = t (operand type, never printed)
+                    DEFB    $80                         ; String $0D = b (operand type, never printed)
                     DEFC    "BCDEHL-A"                  ; String $0E = BCDEHL-A
                     DEFC    "BCDE**SP"                  ; String $0F = BCDE**SP
                     DEFC    "BCDE**AF"                  ; String $10 = BCDE**AF
@@ -313,75 +318,83 @@ StrLabels:
                     DEFM    "  to: $"
 
 
-; Relative reallocation addresses
-; This space is reused for the string buffer and the internal stack
+; Relative reallocation addresses: one byte per entry, with the distance from
+; the previous one (the first entry is the offset from START), 0 = end.
+; ** Realloc_X tags are numbered in memory order (Reallocation.z80asm first,
+; then the files in the order they are included) and entries MUST follow
+; that order: a tag out of order gives a negative distance and breaks the
+; reallocation without any assembler error. Renumber when adding a tag. **
+; This space is reused for the string buffer (up to 34 bytes) and the
+; internal stack (up to 48 bytes), so it is padded to 100 bytes.
 Realloc_Addrs:
 kStrBuffer:
-                    DEFW    Realloc_A-START+1
-                    DEFW    Realloc_B-START+1
-                    DEFW    Realloc_C-START+1
-                    DEFW    Realloc_1-START+1
-                    DEFW    Realloc_2-START+1
-                    DEFW    Realloc_3-START+1
-                    DEFW    Realloc_4-START+1
-                    DEFW    Realloc_5-START+1
-                    DEFW    Realloc_6-START+1
-                    DEFW    Realloc_7-START+1
-                    DEFW    Realloc_8-START+1
-                    DEFW    Realloc_9-START+1
-                    DEFW    Realloc_10-START+1
-                    DEFW    Realloc_11-START+1
-                    DEFW    Realloc_12-START+1
-                    DEFW    Realloc_13-START+1
-                    DEFW    Realloc_14-START+1
-                    DEFW    Realloc_15-START+1
-                    DEFW    Realloc_16-START+1
-                    DEFW    Realloc_17-START+1
-                    DEFW    Realloc_18-START+1
-                    DEFW    Realloc_19-START+1
-                    DEFW    Realloc_20-START+1
-                    DEFW    Realloc_21-START+1
-                    DEFW    Realloc_22-START+1
-                    DEFW    Realloc_23-START+1
-                    DEFW    Realloc_24-START+1
-                    DEFW    Realloc_25-START+1
-                    DEFW    Realloc_26-START+1
-                    DEFW    Realloc_27-START+1
-                    DEFW    Realloc_28-START+1
-                    DEFW    Realloc_29-START+2          ; ld ix,nn
-                    DEFW    Realloc_30-START+2          ; ld (nn),de
-                    DEFW    Realloc_31-START+1
-                    DEFW    Realloc_32-START+1
-                    DEFW    Realloc_33-START+1
-                    DEFW    Realloc_34-START+1
-                    DEFW    Realloc_35-START+1
-                    DEFW    Realloc_36-START+1
-                    DEFW    Realloc_37-START+1
-                    DEFW    Realloc_38-START+1
-                    DEFW    Realloc_39-START+1
-                    DEFW    Realloc_40-START+1
-                    DEFW    Realloc_41-START+1
-                    DEFW    Realloc_42-START+1
-                    DEFW    Realloc_43-START+1
-                    DEFW    Realloc_44-START+1
-                    DEFW    Realloc_45-START+1
-                    DEFW    Realloc_46-START+1
-                    DEFW    Realloc_47-START+1
-                    DEFW    Realloc_48-START+1
-                    DEFW    Realloc_49-START+1
-                    DEFW    Realloc_50-START+1
-                    DEFW    Realloc_51-START+1
-                    DEFW    Realloc_52-START+1
-                    DEFW    Realloc_53-START+1
-                    DEFW    Realloc_54-START+1
-                    DEFW    Realloc_55-START+1
-                    DEFW    Realloc_56-START+1
-                    DEFW    Realloc_57-START+1
-                    DEFW    Realloc_58-START+1
-                    DEFW    Realloc_59-START+1
-                    DEFW    Realloc_60-START+1
-                    DEFW    Realloc_61-START+1
-                    DEFW    Realloc_62-START+1
-                    DEFW    Realloc_63-START+2          ; ld (nn),bc
-                    DEFW    $0000                       ; The stack begins here
+                    DEFB    Realloc_1-START+1           ; First: offset from START
+                    DEFB    (Realloc_2+1)-(Realloc_1+1)
+                    DEFB    (Realloc_3+1)-(Realloc_2+1)
+                    DEFB    (Realloc_4+1)-(Realloc_3+1)
+                    DEFB    (Realloc_5+2)-(Realloc_4+1)
+                    DEFB    (Realloc_6+1)-(Realloc_5+2)
+                    DEFB    (Realloc_7+1)-(Realloc_6+1)
+                    DEFB    (Realloc_8+1)-(Realloc_7+1)
+                    DEFB    (Realloc_9+1)-(Realloc_8+1)
+                    DEFB    (Realloc_10+1)-(Realloc_9+1)
+                    DEFB    (Realloc_11+1)-(Realloc_10+1)
+                    DEFB    (Realloc_12+1)-(Realloc_11+1)
+                    DEFB    (Realloc_13+1)-(Realloc_12+1)
+                    DEFB    (Realloc_14+1)-(Realloc_13+1)
+                    DEFB    (Realloc_15+1)-(Realloc_14+1)
+                    DEFB    (Realloc_16+1)-(Realloc_15+1)
+                    DEFB    (Realloc_17+1)-(Realloc_16+1)
+                    DEFB    (Realloc_18+1)-(Realloc_17+1)
+                    DEFB    (Realloc_19+1)-(Realloc_18+1)
+                    DEFB    (Realloc_20+1)-(Realloc_19+1)
+                    DEFB    (Realloc_21+1)-(Realloc_20+1)
+                    DEFB    (Realloc_22+1)-(Realloc_21+1)
+                    DEFB    (Realloc_23+1)-(Realloc_22+1)
+                    DEFB    (Realloc_24+1)-(Realloc_23+1)
+                    DEFB    (Realloc_25+1)-(Realloc_24+1)
+                    DEFB    (Realloc_26+1)-(Realloc_25+1)
+                    DEFB    (Realloc_27+1)-(Realloc_26+1)
+                    DEFB    (Realloc_28+1)-(Realloc_27+1)
+                    DEFB    (Realloc_29+1)-(Realloc_28+1)
+                    DEFB    (Realloc_30+1)-(Realloc_29+1)
+                    DEFB    (Realloc_31+1)-(Realloc_30+1)
+                    DEFB    (Realloc_32+1)-(Realloc_31+1)
+                    DEFB    (Realloc_33+1)-(Realloc_32+1)
+                    DEFB    (Realloc_34+1)-(Realloc_33+1)
+                    DEFB    (Realloc_35+1)-(Realloc_34+1)
+                    DEFB    (Realloc_36+1)-(Realloc_35+1)
+                    DEFB    (Realloc_37+1)-(Realloc_36+1)
+                    DEFB    (Realloc_38+2)-(Realloc_37+1)
+                    DEFB    (Realloc_39+2)-(Realloc_38+2)
+                    DEFB    (Realloc_40+1)-(Realloc_39+2)
+                    DEFB    (Realloc_41+1)-(Realloc_40+1)
+                    DEFB    (Realloc_42+1)-(Realloc_41+1)
+                    DEFB    (Realloc_43+1)-(Realloc_42+1)
+                    DEFB    (Realloc_44+1)-(Realloc_43+1)
+                    DEFB    (Realloc_45+1)-(Realloc_44+1)
+                    DEFB    (Realloc_46+1)-(Realloc_45+1)
+                    DEFB    (Realloc_47+1)-(Realloc_46+1)
+                    DEFB    (Realloc_48+1)-(Realloc_47+1)
+                    DEFB    (Realloc_49+1)-(Realloc_48+1)
+                    DEFB    (Realloc_50+1)-(Realloc_49+1)
+                    DEFB    (Realloc_51+1)-(Realloc_50+1)
+                    DEFB    (Realloc_52+1)-(Realloc_51+1)
+                    DEFB    (Realloc_53+1)-(Realloc_52+1)
+                    DEFB    (Realloc_54+1)-(Realloc_53+1)
+                    DEFB    (Realloc_55+1)-(Realloc_54+1)
+                    DEFB    (Realloc_56+1)-(Realloc_55+1)
+                    DEFB    (Realloc_57+1)-(Realloc_56+1)
+                    DEFB    (Realloc_58+1)-(Realloc_57+1)
+                    DEFB    (Realloc_59+1)-(Realloc_58+1)
+                    DEFB    (Realloc_60+1)-(Realloc_59+1)
+                    DEFB    (Realloc_61+1)-(Realloc_60+1)
+                    DEFB    (Realloc_62+1)-(Realloc_61+1)
+                    DEFB    (Realloc_63+1)-(Realloc_62+1)
+                    DEFB    (Realloc_64+1)-(Realloc_63+1)
+                    DEFB    (Realloc_65+1)-(Realloc_64+1)
+                    DEFB    (Realloc_66+1)-(Realloc_65+1)
+                    DEFB    0                           ; End of table
+                    DEFS    100-67                      ; Padding for string buffer and stack
+                                                        ; The stack begins here
 END
