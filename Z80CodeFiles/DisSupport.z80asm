@@ -11,18 +11,21 @@ kDisWord:           EQU     3                           ; Immediate value is wor
 kDisLength:         EQU     2                           ; Substitute two characters (not one) flag
 kDisMask:           EQU     3                           ; Mask type 0=0x07,1=0x18,2=0x30,3=0x38
 kDisSubsL:          EQU     $0D                         ; Last operand substitution string
-kDisBracHL:         EQU     $15                         ; Bracketed HL
-kDisHL:             EQU     $18                         ; Operation string 'HL'
+kDisBracHL:         EQU     $15                         ; Operand string '(HL)'
+kDisHL:             EQU     $18                         ; Operand string 'HL'
 kDisJR:             EQU     $1B                         ; Operation string 'JR'
 kDisDJNZ:           EQU     $1C                         ; Operation string 'DJNZ'
 kDisJP:             EQU     $1E                         ; Operation string 'JP'
-kDisH               EQU     $6E                         ; Operation string 'H'
-kDisL               EQU     $71                         ; Operation string 'L'
 kDisOpMask:         EQU     $3F                         ; Operand 1 mask to exclude pre-code bits
-kDisRegs            EQU     $0E                         ; Substitution string 'BCDEHL-A'
-kDisRstAddr         EQU     $13                         ; Substitution string for RST addresses
-kDisDEFB            EQU     $74                         ; String 'DEFB $'
-kDisComma           EQU     $75                         ; String ',$'
+
+; Added in disASM (not in the original SCM)
+kDisH:              EQU     $6E                         ; Operand string 'H' (replaced by IXH/IYH)
+kDisL:              EQU     $71                         ; Operand string 'L' (replaced by IXL/IYL)
+kDisRegs:           EQU     $0E                         ; Substitution string 'BCDEHL-A' (register copy
+                                                        ;  of undocumented DD/FD CB instructions)
+kDisRstAddr:        EQU     $13                         ; Substitution string for RST addresses ('$' prefix)
+kDisDEFB:           EQU     $74                         ; String 'DEFB $' (data mode)
+kDisComma:          EQU     $75                         ; String ',$' (data mode)
 
 ; Control characters
 CHR_ENTER           EQU     $0D
@@ -47,7 +50,7 @@ DisWrChar:
 ;   On exit:  DE HL IX IY I AF' BC' DE' HL' preserved
 ;             B is incremented and C changed if (IX/IY+d) is substituted
 ;             (otherwise C is preserved)
-; This version of write string removes bit 7 (the new string flag)
+; This version of write string removes bit 7 (the end of string flag)
 ; If iDisIndex (the current index instruction opcode) is 0xDD or 0xFD,
 ; strings are replaced:
 ;   HL is replaced with IX or IY, H with IXH or IYH, L with IXL or IYL
@@ -88,7 +91,7 @@ Char:
 Realloc_15          call    StrWrChar-START             ; Write character
                     jr      Next                        ; Skip to next character
 ; Encountered a plus sign so expecting to show a displacement
-Plus:      
+Plus:
 iDisOpStr:
                     ld      a, $00                      ; Get instruction string
                     cp      kDisJP                      ; JP instruction?
@@ -158,7 +161,7 @@ Realloc_21          ld      hl, DisOperandTable-START-2 ; HL points to DisOperan
                     jr      z, NoBracL                  ; No, so skip
                     ld      a, '('                      ; Get left bracket character
 Realloc_22          call    StrWrChar-START             ; Print left bracket
-NoBracL:   
+NoBracL:
 ; Process this operand as detailed in DE, immediate value?
                     bit     kDisImmed, d                ; Immediate value flagged?
                     jr      z, NoImmedia                ; No, so skip
@@ -178,8 +181,7 @@ Realloc_25          ld      a, (iDisOpStr-START+1)      ; Get operation string n
                     jr      nz, ImmedLo                 ; No, so write immediate byte
 ; Relative jump: write the destination address instead of the displacement
 Relative:
-                    push    hl                          ; Store registers
-                    push    de
+                    push    de                          ; Store registers (HL is not used after this)
                     push    bc
                     push    iy                          ; HL = start of instruction
                     pop     hl
@@ -196,7 +198,6 @@ Relative:
 Realloc_26          call    StrWrHexWord-START          ; Write destination address
                     pop     bc                          ; Restore registers
                     pop     de
-                    pop     hl
                     jr      NoImmedia                   ; Immediate value done
 ImmedWord:
                     inc     b                           ; Increment offset to hi byte
@@ -212,7 +213,7 @@ NoImmedia:
                     jr      z, NoBracR                  ; No, so skip
                     ld      a, ')'                      ; Get right bracket character
 Realloc_30          call    StrWrChar-START             ; Print right bracket
-NoBracR:   
+NoBracR:
 ; Process this operand as detailed in DE, substitution string?
                     pop     de                          ; Restore details
 
@@ -276,17 +277,17 @@ iDisOpcode:
                     jr      z, NotStar                  ; Yes, skip
                     ld      a, c                        ; Retrieve substitute character
                     cp      'H'                         ; Is it 'H' ?
-                    ld      a, kDisH                    ; Set operation string 'H' 
+                    ld      a, kDisH                    ; Set operation string 'H'
                     jr      z, Substitute               ; If 'H', go to substitutions
                     ld      a, c                        ; Retrieve substitute character
                     cp      'L'                         ; Is it 'L' ?
-                    ld      a, kDisL                    ; Set operation string 'L' 
+                    ld      a, kDisL                    ; Set operation string 'L'
                     jr      nz, NotStar                 ; If Not 'L', skip
 Substitute:
 Realloc_34          call    DisWrString-START           ; Print string with substitutions
-                    jr      SubEnd                      ; exit
+                    jr      SubEnd                      ; Exit
 NotStar:
-                    ld      a, c                        ; Retrieve substitute character 
+                    ld      a, c                        ; Retrieve substitute character
 Realloc_35          call    DisWrChar-START             ; Print character with filters
                     bit     kDisLength, d               ; Length bit flagged?
                     jr      z, SubEnd                   ; No, so skip
@@ -314,7 +315,7 @@ DisWrInstruction:
                     ld      b, 16                       ; B = buffer length (loop counter)
 Realloc_37          ld      de, kStrBuffer-START+1      ; DE points to string buffer (after length byte)
                     ld      a, ' '                      ; Set space character
-SpcLoop
+SpcLoop:
                     ld      (de), a                     ; Put a space on the string buffer
                     inc     de                          ; Move DE to next position of the string buffer
                     djnz    SpcLoop                     ; Loop until fill all buffer positions
@@ -352,7 +353,7 @@ Realloc_48          call    StrWrChar-START
 Opcode:
                     ld      a, (hl)                     ; Get instruction opcode
 Realloc_49          call    StrWrHexByte-START          ; Write as hex byte
-                    inc     hl                          ; Point to next byte 
+                    inc     hl                          ; Point to next byte
                     djnz    Opcode                      ; Loop until all hex bytes written
                     ret
 
@@ -402,7 +403,7 @@ DisWrMnemonic:
                     di                                  ; Disable interrupts to prevent use of IY register
                     push    iy                          ; Store system variables pointer
 
-; Prepare to disassemble 
+; Prepare to disassemble
                     push    hl                          ; Copy start address of instruction
                     pop     iy                          ;  to IY
 
@@ -411,7 +412,7 @@ Realloc_53          ld      hl, iDisIndex-START+1       ; Clear index instructio
                     ld      (hl), a
                     ld      b, a                        ; Offset to instruction's primary opcode
                     ld      e, a                        ; Clear prefix for extended instructions
-                    ld      a, (iy+0)                   ; Instruction's primary opcode 
+                    ld      a, (iy+0)                   ; Instruction's primary opcode
 
 ; Check for index register instruction (IX or IY)
                     cp      $DD                         ; IX instruction?
@@ -486,8 +487,7 @@ NotFound:
 ; BASIC: (p = iPrecode(n)) And (i And iMask(n)) = (iValue(n) And iMask(n))
 Found:
                     ld      a, (ix+2)                   ; Get operation string number
-Realloc_56          ld      hl, iDisOpStr-START+1       ; Store operation string number
-                    ld      (hl), a
+Realloc_56          ld      (iDisOpStr-START+1), a      ; Store operation string number
 Realloc_57          call    DisWrString-START           ; Write operation string
 
                     ld      a, ' '                      ; Write space
@@ -519,10 +519,11 @@ NoOp2:
                     cp      3                           ; Indexed (DD/FD CB d xx)?
                     jr      nz, NoRegCopy               ; No, so skip
                     ld      a, (iy+3)                   ; Get real opcode
+                    ld      c, a                        ; Keep a copy
                     and     %11000000                   ; Isolate instruction group
                     cp      %01000000                   ; BIT instruction?
                     jr      z, NoRegCopy                ; Yes, no register copy
-                    ld      a, (iy+3)                   ; Get real opcode again
+                    ld      a, c                        ; Get real opcode again
                     and     %00000111                   ; Isolate register field
                     cp      6                           ; Is it (HL)?
                     jr      z, NoRegCopy                ; Yes, documented instruction
@@ -571,7 +572,7 @@ DisGetOpcode:
 ; Disassembler: How it works...
 ; Solution is to use data table to define functions for each operand (see below)
 ; Decoding table: where the table entry is determined by the operand string number
-; String numbers 0 to 12:
+; String numbers 1 to 13:
 ;   If bracket flagged print "("
 ;   If immediate byte flagged print hex byte at PC+Offset+1, Offset += 1
 ;   If immediate word flagged print word byte at PC+Offset+1 and PC+Offset+2, Offset += 2

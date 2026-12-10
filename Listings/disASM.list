@@ -12,7 +12,7 @@
 8000             0 11 START               ORG     $E100                       ; Default address, can be reallocated below the System Variables
 E100             0 12 PR_STRING           EQU     $203C                       ; Print string ROM routine
 E100             0 14 Main:
-E100 21 98 07    0 15 ld      hl, Realloc_Addrs-START     ; HL points to relative address of Realloc_Addrs
+E100 21 94 07    0 15 ld      hl, Realloc_Addrs-START     ; HL points to relative address of Realloc_Addrs
 E103 09          0 16 add     hl, bc                      ; Move HL to absolute address of reallocation addresses
 E104 11 00 00    0 17 ld      de, 0                       ; DE = relative address (distances are added)
 E107             0 18 ; Avoid 'call Reallocation'
@@ -62,17 +62,17 @@ E127 22 01 00    1 42 Realloc_3           ld      ($0001), hl                 ; 
 
 E12A             0 21 ; Re-entry of program after first execution
 E12A             0 22 Init:
-E12A 21 FC 07    0 23 ld      hl, END-START               ; HL points to relative address of stack address
+E12A 21 F8 07    0 23 ld      hl, END-START               ; HL points to relative address of stack address
 E12D 09          0 24 add     hl, bc                      ; Move HL to absolute address of stack addresses
 E12E F9          0 25 ld      sp, hl                      ; Move stack at bottom of Realloc_Addrs
 E12F CD 56 00    0 27 Realloc_4           call    InputAddresses-START        ; Input "from" and "to" addresses from keyboard
-E132 ED 43 BC 02 0 28 Realloc_5           ld      (iDataTo-START+1), bc       ; Store "to" address for data mode
+E132 ED 43 BA 02 0 28 Realloc_5           ld      (iDataTo-START+1), bc       ; Store "to" address for data mode
 E136             0 30 ; Disassembly loop: HL = current address, BC = "to" address
 E136             0 31 DisInstruction:
 E136 C5          0 32 push    bc                          ; Store "to" address
 E137 E5          0 33 push    hl                          ; Store current address
-E138 CD 68 02    0 35 Realloc_6           call    DisWrInstruction-START      ; Write line in buffer, HL = next address
-E13B 11 98 07    0 36 Realloc_7           ld      de, kStrBuffer-START        ; DE points to string buffer
+E138 CD 66 02    0 35 Realloc_6           call    DisWrInstruction-START      ; Write line in buffer, HL = next address
+E13B 11 94 07    0 36 Realloc_7           ld      de, kStrBuffer-START        ; DE points to string buffer
 E13E 1A          0 37 ld      a, (de)                     ; Get string length
 E13F 4F          0 38 ld      c, a                        ; BC = length of the string
 E140 06 00       0 39 ld      b, 0
@@ -131,7 +131,7 @@ E156 CD 6E 0D    2 30 call    CLS_LOWER                   ; Clear the lower part
 E159 FD CB 30 5E 2 32 bit     3, (iy+48)                  ; Query CAPS LOCK flag (FLAGS2 system variable)
 E15D F5          2 33 push    af                          ; Store flags to maintain status
 E15E FD CB 30 DE 2 34 set     3, (iy+48)                  ; Set CAPS LOCK (FLAGS2 system variable)
-E162 11 8A 07    2 36 Realloc_8           ld      de, StrLabels-START         ; DE points to "from" string
+E162 11 86 07    2 36 Realloc_8           ld      de, StrLabels-START         ; DE points to "from" string
 E165 06 02       2 37 ld      b, 2                        ; Number of inputs: "from" and "to" (loop counter)
 E167             2 38 Print_Label:
 E167 C5          2 39 push    bc                          ; Store current number of inputs
@@ -304,1086 +304,1086 @@ E21E             4 10 kDisWord:           EQU     3                           ; 
 E21E             4 11 kDisLength:         EQU     2                           ; Substitute two characters (not one) flag
 E21E             4 12 kDisMask:           EQU     3                           ; Mask type 0=0x07,1=0x18,2=0x30,3=0x38
 E21E             4 13 kDisSubsL:          EQU     $0D                         ; Last operand substitution string
-E21E             4 14 kDisBracHL:         EQU     $15                         ; Bracketed HL
-E21E             4 15 kDisHL:             EQU     $18                         ; Operation string 'HL'
+E21E             4 14 kDisBracHL:         EQU     $15                         ; Operand string '(HL)'
+E21E             4 15 kDisHL:             EQU     $18                         ; Operand string 'HL'
 E21E             4 16 kDisJR:             EQU     $1B                         ; Operation string 'JR'
 E21E             4 17 kDisDJNZ:           EQU     $1C                         ; Operation string 'DJNZ'
 E21E             4 18 kDisJP:             EQU     $1E                         ; Operation string 'JP'
-E21E             4 19 kDisH               EQU     $6E                         ; Operation string 'H'
-E21E             4 20 kDisL               EQU     $71                         ; Operation string 'L'
-E21E             4 21 kDisOpMask:         EQU     $3F                         ; Operand 1 mask to exclude pre-code bits
-E21E             4 22 kDisRegs            EQU     $0E                         ; Substitution string 'BCDEHL-A'
-E21E             4 23 kDisRstAddr         EQU     $13                         ; Substitution string for RST addresses
-E21E             4 24 kDisDEFB            EQU     $74                         ; String 'DEFB $'
-E21E             4 25 kDisComma           EQU     $75                         ; String ',$'
-E21E             4 27 ; Control characters
-E21E             4 28 CHR_ENTER           EQU     $0D
-E21E             4 30 ; Disassembler: Write character to string buffer
-E21E             4 31 ;   On entry: A = Character to write
-E21E             4 32 ;             B, IY = as DisWrString, used only if A is "-"
-E21E             4 33 ;   On exit:  BC DE HL IX IY I AF' BC' DE' HL' preserved
-E21E             4 34 ;             (if "(IX/IY+d)" is written, B and C change as in DisWrString)
-E21E             4 35 ; This version of write character removes bit 7 (the end string flag)
-E21E             4 36 ; and replaces "-" with "(HL)"
-E21E             4 37 DisWrChar:
-E21E E6 7F       4 38 and     %01111111                   ; Mask off bit 7 (string end bit)
-E220 FE 2D       4 39 cp      '-'                         ; Code for "(HL)" ?
-E222 20 EF       4 40 jr      nz, StrWrChar               ; No, print character and return
-E224 3E 15       4 42 ld      a, kDisBracHL               ; String number for "(HL)"
-E226             4 43 ; Write disassembler string
-E226             4 44 ;   On entry: A = Disassembler data string number
-E226             4 45 ;             B = Offset to current opcode from start of instruction
-E226             4 46 ;             IY = Start address for current instruction
-E226             4 47 ;   On exit:  DE HL IX IY I AF' BC' DE' HL' preserved
-E226             4 48 ;             B is incremented and C changed if (IX/IY+d) is substituted
-E226             4 49 ;             (otherwise C is preserved)
-E226             4 50 ; This version of write string removes bit 7 (the new string flag)
-E226             4 51 ; If iDisIndex (the current index instruction opcode) is 0xDD or 0xFD,
-E226             4 52 ; strings are replaced:
-E226             4 53 ;   HL is replaced with IX or IY, H with IXH or IYH, L with IXL or IYL
-E226             4 54 ;   (HL) is replaced with (IX+d) or (IY+d), except for JP instruction
-E226             4 55 ;   where it is just replaced by (IX) or (IY)
-E226             4 56 DisWrString:
-E226 E5          4 57 push    hl                          ; Store HL register
-E227 6F          4 59 ld      l, a                        ; Store string number
-E228 FE 6E       4 60 cp      kDisH                       ; String = H ?
-E22A 28 0C       4 61 jr      z, Subs                     ; Yes, so go do substitution
-E22C FE 71       4 62 cp      kDisL                       ; String = L ?
-E22E 28 08       4 63 jr      z, Subs                     ; Yes, so go do substitution
-E230 FE 15       4 64 cp      kDisBracHL                  ; String = (HL) ?
-E232 28 04       4 65 jr      z, Subs                     ; Yes, so go do substitution
-E234 FE 18       4 66 cp      kDisHL                      ; String = HL ?
-E236 20 0B       4 67 jr      nz, GotString               ; No, so just write the string
-E238             4 68 ; Substitute IX/IY in HL string or (IX/IY+d) in (HL) string
-E238             4 69 Subs:
-E238             4 70 iDisIndex:
-E238 3E 00       4 71 ld      a, $00                      ; Get index instruction opcode
-E23A B7          4 72 or      a                           ; Index instruction?
-E23B 28 06       4 73 jr      z, GotString                ; No, so skip substitutions
-E23D 2C          4 74 inc     l                           ; Increment to IX string number
-E23E FE DD       4 75 cp      $DD                         ; IX instruction?
-E240 28 01       4 76 jr      z, GotString                ; Yes, so go write it
-E242 2C          4 77 inc     l                           ; Increment to IY string
-E243             4 78 GotString:
-E243 7D          4 79 ld      a, l                        ; Get string number
-E244 CD B7 03    4 80 Realloc_14          call    FindStringInList-START      ; Find start of string A
-E247             4 82 ; HL now points to disassembler string
-E247             4 83 Char:
-E247 7E          4 84 ld      a, (hl)                     ; Get character from string
-E248 E6 7F       4 85 and     %01111111                   ; Mask off string end bit
-E24A FE 2B       4 86 cp      '+'                         ; Is it a '+' sign (displacement) ?
-E24C 28 05       4 87 jr      z, Plus                     ; Yes, go to write displacement
-E24E CD 13 01    4 88 Realloc_15          call    StrWrChar-START             ; Write character
-E251 18 2E       4 89 jr      Next                        ; Skip to next character
-E253             4 90 ; Encountered a plus sign so expecting to show a displacement
-E253             4 91 Plus:
-E253             4 92 iDisOpStr:
-E253 3E 00       4 93 ld      a, $00                      ; Get instruction string
-E255 FE 1E       4 94 cp      kDisJP                      ; JP instruction?
-E257 20 07       4 95 jr      nz, Displace                ; No, so go show displacement
-E259 3E 29       4 96 ld      a, ')'                      ; Yes, so just terminate with ')'
-E25B CD 13 01    4 97 Realloc_16          call    StrWrChar-START             ; Write close bracket character
-E25E 18 26       4 98 jr      Exit
-E260             4 99 ; Show displacement in (IX+...) and (IY+...) instructions
-E260             4 100 Displace:
-E260 FD 7E 02    4 101 ld      a, (iy+2)                   ; Get index instruction displacement
-E263 0E 2B       4 102 ld      c, '+'                      ; Assume it is positive
-E265 FE 80       4 103 cp      $80                         ; Is it negative?
-E267 38 04       4 104 jr      c, Convert                  ; No, so keep '+'
-E269 ED 44       4 105 neg                                 ; Yes, so get its absolute value
-E26B 0E 2D       4 106 ld      c, '-'                      ;  and use '-'
-E26D             4 107 Convert:
-E26D F5          4 108 push    af                          ; Store absolute displacement
-E26E 79          4 109 ld      a, c                        ; Write plus or minus
-E26F CD 13 01    4 110 Realloc_17          call    StrWrChar-START
-E272 3E 24       4 111 ld      a, '$'                      ; Write '$'
-E274 CD 13 01    4 112 Realloc_18          call    StrWrChar-START
-E277 F1          4 113 pop     af                          ; Restore absolute displacement
-E278 CD 02 01    4 114 Realloc_19          call    StrWrHexByte-START          ; Write index instruction displacement
-E27B 3E 29       4 115 ld      a, ')'
-E27D CD 13 01    4 116 Realloc_20          call    StrWrChar-START             ; Write close bracket character
-E280 04          4 117 inc     b                           ; Increment opcode offset
-E281             4 118 ; Consider next character in disassembler string
-E281             4 119 Next:
-E281 CB 7E       4 120 bit     7, (hl)                     ; End of string?
-E283 23          4 121 inc     hl                          ; Point to next character
-E284 28 C1       4 122 jr      z, Char                     ; No, so go get next character
-E286             4 123 Exit:
-E286 E1          4 124 pop     hl                          ; Restore HL register
-E287 C9          4 125 ret
-E288             4 128 ; Disassembler: Write operand to buffer
-E288             4 129 ;   On entry: A = Operand string number
-E288             4 130 ;             B = Offset to opcode from start of instruction
-E288             4 131 ;             C = Primary op-code
-E288             4 132 ;             IY = Start address of instruction
-E288             4 133 ;   On exit:  A = Unspecified
-E288             4 134 ;             B = Updated offset to opcode from start of instruction
-E288             4 135 ;             C = Not specified
-E288             4 136 ;             DE HL IX IY I AF' BC' DE' HL' preserved
-E288             4 137 DisWrOperand:
-E288 E6 3F       4 138 and     kDisOpMask                  ; Mask off flag bits
-E28A FE 0E       4 139 cp      kDisSubsL+1                 ; Substitution operand string?
-E28C 30 98       4 140 jr      nc, DisWrString             ; No, so just write string
-E28E E5          4 142 push    hl                          ; Store registers
-E28F D5          4 143 push    de
-E290             4 145 ; Calculate operand table location for this operand and get details
-E290 21 6A 07    4 146 Realloc_21          ld      hl, DisOperandTable-START-2 ; HL points to DisOperandTable address (-2)
-E293 87          4 147 add     a, a                        ; Two bytes per entry
-E294 16 00       4 148 ld      d, 0                        ; Move HL to operand address
-E296 5F          4 149 ld      e, a
-E297 19          4 150 add     hl, de
-E298 5E          4 151 ld      e, (hl)                     ; Get substitution string number
-E299 23          4 152 inc     hl                          ; Point to BIILMM bits
-E29A 56          4 153 ld      d, (hl)                     ; Get BIILMM function bits
-E29B D5          4 155 push    de                          ; So we can use E for scratch reg
-E29C             4 156 ; Process this operand as detailed in DE, left bracket?
-E29C CB 6A       4 157 bit     kDisBrack, d                ; Bracket flagged?
-E29E 28 05       4 158 jr      z, NoBracL                  ; No, so skip
-E2A0 3E 28       4 159 ld      a, '('                      ; Get left bracket character
-E2A2 CD 13 01    4 160 Realloc_22          call    StrWrChar-START             ; Print left bracket
-E2A5             4 161 NoBracL:
-E2A5             4 162 ; Process this operand as detailed in DE, immediate value?
-E2A5 CB 62       4 163 bit     kDisImmed, d                ; Immediate value flagged?
-E2A7 28 3F       4 164 jr      z, NoImmedia                ; No, so skip
-E2A9 3E 24       4 165 ld      a, '$'
-E2AB CD 13 01    4 166 Realloc_23          call    StrWrChar-START             ; Write '$'
-E2AE 04          4 167 inc     b                           ; Increment offset to lo byte
-E2AF 78          4 168 ld      a, b                        ; Offset to instruction byte
-E2B0 CD A8 03    4 169 Realloc_24          call    DisGetOpcode-START          ; Get lo byte of immediate value
-E2B3 5F          4 170 ld      e, a                        ; Store lo byte of immediate value
-E2B4 CB 5A       4 171 bit     kDisWord, d                 ; Immediate value is a word?
-E2B6 20 24       4 172 jr      nz, ImmedWord               ; Yes, so go write it
-E2B8             4 173 ; Immediate value is a byte: is it the displacement of a relative jump?
-E2B8 3A 54 01    4 174 Realloc_25          ld      a, (iDisOpStr-START+1)      ; Get operation string number
-E2BB FE 1B       4 175 cp      kDisJR                      ; JR instruction?
-E2BD 28 04       4 176 jr      z, Relative                 ; Yes, so write destination address
-E2BF FE 1C       4 177 cp      kDisDJNZ                    ; DJNZ instruction?
-E2C1 20 21       4 178 jr      nz, ImmedLo                 ; No, so write immediate byte
-E2C3             4 179 ; Relative jump: write the destination address instead of the displacement
-E2C3             4 180 Relative:
-E2C3 E5          4 181 push    hl                          ; Store registers
-E2C4 D5          4 182 push    de
-E2C5 C5          4 183 push    bc
-E2C6 FD E5       4 184 push    iy                          ; HL = start of instruction
-E2C8 E1          4 185 pop     hl
-E2C9 48          4 186 ld      c, b                        ; BC = offset to displacement + 1
-E2CA 06 00       4 187 ld      b, 0                        ;  (instruction length)
-E2CC 0C          4 188 inc     c
-E2CD 09          4 189 add     hl, bc                      ; HL = start of next instruction
-E2CE 7B          4 190 ld      a, e                        ; Get displacement
-E2CF 17          4 191 rla                                 ; Move sign bit to carry
-E2D0 9F          4 192 sbc     a, a                        ; A = $00 if positive, $FF if negative
-E2D1 57          4 193 ld      d, a                        ; DE = 16-bit signed displacement
-E2D2 19          4 194 add     hl, de                      ; HL = destination address
-E2D3 EB          4 195 ex      de, hl                      ; DE = destination address
-E2D4 CD FD 00    4 196 Realloc_26          call    StrWrHexWord-START          ; Write destination address
-E2D7 C1          4 197 pop     bc                          ; Restore registers
-E2D8 D1          4 198 pop     de
-E2D9 E1          4 199 pop     hl
-E2DA 18 0C       4 200 jr      NoImmedia                   ; Immediate value done
-E2DC             4 201 ImmedWord:
-E2DC 04          4 202 inc     b                           ; Increment offset to hi byte
-E2DD 78          4 203 ld      a, b                        ; Offset to instruction byte
-E2DE CD A8 03    4 204 Realloc_27          call    DisGetOpcode-START          ; Get hi byte of immediate value
-E2E1 CD 02 01    4 205 Realloc_28          call    StrWrHexByte-START          ; Print hi byte of immediate value
-E2E4             4 206 ImmedLo:
-E2E4 7B          4 207 ld      a, e                        ; Restore lo byte of immediate value
-E2E5 CD 02 01    4 208 Realloc_29          call    StrWrHexByte-START          ; Print lo byte of immediate value
-E2E8             4 209 NoImmedia:
-E2E8             4 210 ; Process this operand as detailed in DE, right bracket?
-E2E8 CB 6A       4 211 bit     kDisBrack, d                ; Bracket flagged?
-E2EA 28 05       4 212 jr      z, NoBracR                  ; No, so skip
-E2EC 3E 29       4 213 ld      a, ')'                      ; Get right bracket character
-E2EE CD 13 01    4 214 Realloc_30          call    StrWrChar-START             ; Print right bracket
-E2F1             4 215 NoBracR:
-E2F1             4 216 ; Process this operand as detailed in DE, substitution string?
-E2F1 D1          4 217 pop     de                          ; Restore details
-E2F2 7B          4 219 ld      a, e                        ; Get substitution string number
-E2F3 B7          4 220 or      a                           ; String specified?
-E2F4 28 6F       4 221 jr      z, SubEnd                   ; No, so skip
-E2F6 7A          4 222 ld      a, d                        ; Get BIILMM function bits
-E2F7 E6 03       4 223 and     kDisMask                    ; Separate mask type bits
-E2F9 21 86 07    4 224 Realloc_31          ld      hl, DisMaskTable-START      ; Point to table of mask bits
-E2FC 85          4 225 add     a, l                        ; Add to start of table
-E2FD 6F          4 226 ld      l, a                        ; Store updated lo byte
-E2FE 30 01       4 227 jr      nc, NoOFlow                 ; Skip if no overflow
-E300 24          4 228 inc     h                           ; Overflow so increment hi byte
-E301             4 229 NoOFlow:
-E301 7E          4 230 ld      a, (hl)                     ; Get bit mask
-E302 A1          4 231 and     c                           ; Mask primary opcode
-E303 4F          4 232 ld      c, a                        ; Store masked primary opcode
-E304 7E          4 233 ld      a, (hl)                     ; Get bit mask
-E305             4 234 ; Now shift primary opcode (masked) to right the number of
-E305             4 235 ; times it takes to shift mask byte right before bit 1 is set
-E305             4 236 SubsShift:
-E305 CB 3F       4 237 srl     a                           ; Shift mask right
-E307 38 04       4 238 jr      c, DoneShift                ; Bit 1 was set so we're done
-E309 CB 39       4 239 srl     c                           ; Shift primary opcode (masked) right
-E30B 18 F8       4 240 jr      SubsShift                   ; Go repeat..
-E30D             4 241 DoneShift:
-E30D CB 52       4 242 bit     kDisLength, d               ; Length bit flagged?
-E30F 28 02       4 243 jr      z, Single                   ; No, so skip
-E311 CB 21       4 244 sla     c                           ; Double value for two bytes
-E313             4 245 ; C is now the offset into the substitute string
-E313             4 246 Single:
-E313 7B          4 247 ld      a, e                        ; Substitute string number
-E314 FE 13       4 248 cp      kDisRstAddr                 ; RST address?
-E316 20 06       4 249 jr      nz, NotRstAddr              ; No, so skip
-E318 3E 24       4 250 ld      a, '$'                      ; Yes, so write '$' before
-E31A CD 13 01    4 251 Realloc_32          call    StrWrChar-START             ;  the hex address
-E31D 7B          4 252 ld      a, e                        ; Restore substitute string number
-E31E             4 253 NotRstAddr:
-E31E CD B7 03    4 254 Realloc_33          call    FindStringInList-START      ; Get start of string (=HL)
-E321 79          4 255 ld      a, c                        ; Offset into string
-E322 85          4 256 add     a, l                        ; Add to start of string
-E323 6F          4 257 ld      l, a                        ; Store updated lo byte
-E324 30 01       4 258 jr      nc, NoOver                  ; Skip if no overflow
-E326 24          4 259 inc     h                           ; Overflow so increment hi byte
-E327             4 260 NoOver:
-E327 7E          4 261 ld      a, (hl)                     ; Get substitute character
-E328 4F          4 262 ld      c, a                        ; Save it for further use
-E329 FE 2A       4 263 cp      '*'                         ; Code for 2 byte HL/IX/IY string
-E32B 3E 18       4 264 ld      a, kDisHL                   ; Set operation string 'HL'
-E32D 28 20       4 265 jr      z, Substitute               ; If 2 byte, go to substitutions
-E32F             4 266 iDisOpcode:
-E32F 3E 00       4 267 ld      a, $00                      ; Get primary opcode
-E331             4 268 ; Check undocumented opcodes related to IXH, IXL, IYH and IYL (by Antonio Luque)
-E331 FE 74       4 269 cp      $74                         ; opcode = "ld (ix/iy +d),h" ?
-E333 28 1F       4 270 jr      z, NotStar                  ; Yes, skip
-E335 FE 75       4 271 cp      $75                         ; opcode = "ld (ix/iy +d),l" ?
-E337 28 1B       4 272 jr      z, NotStar                  ; Yes, skip
-E339 FE 66       4 273 cp      $66                         ; opcode = "ld h,(ix/iy +d)" ?
-E33B 28 17       4 274 jr      z, NotStar                  ; Yes, skip
-E33D FE 6E       4 275 cp      $6E                         ; opcode = "ld l,(ix/iy +d)" ?
-E33F 28 13       4 276 jr      z, NotStar                  ; Yes, skip
-E341 79          4 277 ld      a, c                        ; Retrieve substitute character
-E342 FE 48       4 278 cp      'H'                         ; Is it 'H' ?
-E344 3E 6E       4 279 ld      a, kDisH                    ; Set operation string 'H' 
-E346 28 07       4 280 jr      z, Substitute               ; If 'H', go to substitutions
-E348 79          4 281 ld      a, c                        ; Retrieve substitute character
-E349 FE 4C       4 282 cp      'L'                         ; Is it 'L' ?
-E34B 3E 71       4 283 ld      a, kDisL                    ; Set operation string 'L' 
-E34D 20 05       4 284 jr      nz, NotStar                 ; If Not 'L', skip
-E34F             4 285 Substitute:
-E34F CD 26 01    4 286 Realloc_34          call    DisWrString-START           ; Print string with substitutions
-E352 18 11       4 287 jr      SubEnd                      ; exit
-E354             4 288 NotStar:
-E354 79          4 289 ld      a, c                        ; Retrieve substitute character 
-E355 CD 1E 01    4 290 Realloc_35          call    DisWrChar-START             ; Print character with filters
-E358 CB 52       4 291 bit     kDisLength, d               ; Length bit flagged?
-E35A 28 09       4 292 jr      z, SubEnd                   ; No, so skip
-E35C 23          4 293 inc     hl                          ; Point to second substitute character
-E35D 7E          4 294 ld      a, (hl)                     ; Get substitute character
-E35E E6 7F       4 295 and     %01111111                   ; Mask off string end bit
-E360 FE 2E       4 296 cp      '.'                         ; Do not print '.' character
-E362 C4 1E 01    4 297 Realloc_36          call    nz, DisWrChar-START         ; Print character with filters
-E365             4 298 SubEnd:
-E365 D1          4 299 pop     de                          ; Restore registers
-E366 E1          4 300 pop     hl
-E367 C9          4 301 ret
-E368             4 304 ; Disassembler: Write full disassembly to string buffer
-E368             4 305 ;   On entry: HL = Start of instruction to be disassembled
-E368             4 306 ;   On exit:  String buffer (kStrBuffer) = length byte + address, opcodes and mnemonic
-E368             4 307 ;             HL = Start address of next instruction
-E368             4 308 ;             A BC DE IX changed
-E368             4 309 ;             IY I AF' BC' DE' HL' preserved
-E368             4 310 DisWrInstruction:
-E368 E5          4 311 push    hl                          ; Store start of instruction to be disassembled
-E369             4 313 ; Fill string buffer for address and opcodes with spaces
-E369 06 10       4 314 ld      b, 16                       ; B = buffer length (loop counter)
-E36B 11 99 07    4 315 Realloc_37          ld      de, kStrBuffer-START+1      ; DE points to string buffer (after length byte)
-E36E 3E 20       4 316 ld      a, ' '                      ; Set space character
-E370             4 317 SpcLoop
-E370 12          4 318 ld      (de), a                     ; Put a space on the string buffer
-E371 13          4 319 inc     de                          ; Move DE to next position of the string buffer
-E372 10 FC       4 320 djnz    SpcLoop                     ; Loop until fill all buffer positions
-E374 DD 21 37 05 4 322 Realloc_38          ld      ix, DisInst-START           ; Start of instruction table
-E378 ED 53 15 01 4 323 Realloc_39          ld      (iStrStart-START+1), de     ; Initialise string for mnemonic
-E37C 3A 8C 00    4 324 Realloc_40          ld      a, (iCursor-START+1)        ; Get mode (cursor letter)
-E37F FE 44       4 325 cp      'D'                         ; Data mode?
-E381 C4 D5 02    4 326 Realloc_41          call    nz, DisWrMnemonic-START     ; No, disassembly mnemonic pointed by HL
-E384 CC B0 02    4 327 Realloc_42          call    z, DisWrData-START          ; Yes, write data bytes (DEFB)
-E387             4 329 ; Add disassembly address and opcodes
-E387 47          4 330 ld      b, a                        ; B = instruction length (loop counter)
-E388 11 98 07    4 332 Realloc_43          ld      de, kStrBuffer-START        ; DE points to the string for opcodes
-E38B 2A 15 01    4 333 Realloc_44          ld      hl, (iStrStart-START+1)     ; HL points to last character+1 of string for mnemonic
-E38E A7          4 334 and     a                           ; Reset carry flag
-E38F ED 52       4 335 sbc     hl, de                      ; Calculate length of total string (+1)
-E391 EB          4 336 ex      de, hl                      ; E = length of total string (+1), move HL to string for opcodes
-E392 73          4 337 ld      (hl), e                     ; Save length at begin of string
-E393 35          4 338 dec     (hl)                        ; Adjust string length
-E394 23          4 339 inc     hl                          ; Move HL to the first character of the string
-E395 22 15 01    4 340 Realloc_45          ld      (iStrStart-START+1), hl     ; Initialise string for opcodes
-E398 E1          4 342 pop     hl                          ; Restore current instruction address
-E399 54          4 344 ld      d, h                        ; Get start of instruction..
-E39A 5D          4 345 ld      e, l
-E39B 3E 24       4 346 ld      a, '$'                      ; Write '$'
-E39D CD 13 01    4 347 Realloc_46          call    StrWrChar-START
-E3A0 CD FD 00    4 348 Realloc_47          call    StrWrHexWord-START          ; Write start address of this line
-E3A3 3E 20       4 349 ld      a, ' '                      ; Write space
-E3A5 CD 13 01    4 350 Realloc_48          call    StrWrChar-START
-E3A8             4 352 Opcode:
-E3A8 7E          4 353 ld      a, (hl)                     ; Get instruction opcode
-E3A9 CD 02 01    4 354 Realloc_49          call    StrWrHexByte-START          ; Write as hex byte
-E3AC 23          4 355 inc     hl                          ; Point to next byte 
-E3AD 10 F9       4 356 djnz    Opcode                      ; Loop until all hex bytes written
-E3AF C9          4 357 ret
-E3B0             4 360 ; Disassembler: Write data bytes to string buffer
-E3B0             4 361 ;   On entry: HL = Start of data
-E3B0             4 362 ;   On exit:  "DEFB $xx,$xx,$xx" written to string buffer (up to 3 bytes,
-E3B0             4 363 ;             the line ends at the "to" address)
-E3B0             4 364 ;             A = Number of bytes (1 to 3)
-E3B0             4 365 ;             B C DE HL changed (HL is restored by caller)
-E3B0             4 366 ;             IX IY I AF' BC' DE' HL' preserved
-E3B0             4 367 DisWrData:
-E3B0 06 03       4 368 ld      b, 3                        ; Maximum number of bytes per line
-E3B2 3E 74       4 369 ld      a, kDisDEFB                 ; First string: "DEFB $"
-E3B4             4 370 DataLoop:
-E3B4 CD 26 01    4 371 Realloc_50          call    DisWrString-START           ; Write "DEFB $" or ",$"
-E3B7 7E          4 372 ld      a, (hl)                     ; Get data byte
-E3B8 CD 02 01    4 373 Realloc_51          call    StrWrHexByte-START          ; Write it as hex byte
-E3BB             4 374 iDataTo:
-E3BB 11 00 00    4 375 ld      de, $0000                   ; DE = "to" address (self-modified)
-E3BE A7          4 376 and     a                           ; Reset carry flag
-E3BF ED 52       4 377 sbc     hl, de                      ; Is this byte at the "to" address? (Z if equal)
-E3C1 19          4 378 add     hl, de                      ; Restore HL (zero flag is kept)
-E3C2 20 03       4 379 jr      nz, NotLast                 ; No, so continue
-E3C4 05          4 380 dec     b                           ; Yes, count this byte
-E3C5 18 05       4 381 jr      DataEnd                     ;  and finish the line
-E3C7             4 382 NotLast:
-E3C7 23          4 383 inc     hl                          ; Point to next byte
-E3C8 3E 75       4 384 ld      a, kDisComma                ; Next string: ",$"
-E3CA 10 E8       4 385 djnz    DataLoop                    ; Loop for each byte
-E3CC             4 386 DataEnd:
-E3CC 3E 0D       4 387 ld      a, CHR_ENTER                ; End of line
-E3CE CD 13 01    4 388 Realloc_52          call    StrWrChar-START
-E3D1 3E 03       4 389 ld      a, 3                        ; Number of bytes = 3 - B
-E3D3 90          4 390 sub     b
-E3D4 C9          4 391 ret
-E3D5             4 394 ; Disassembler: Write mnemonic only to string buffer
-E3D5             4 395 ;   On entry: HL = Start of instruction to be disassembled
-E3D5             4 396 ;             IX = Start of instruction table (DisInst)
-E3D5             4 397 ;   On exit:  Mnemonic is written to current string buffer
-E3D5             4 398 ;             A = Length of instruction in bytes
-E3D5             4 399 ;             BC DE HL IX changed
-E3D5             4 400 ;             IY I AF' BC' DE' HL' preserved
-E3D5             4 401 DisWrMnemonic:
-E3D5 F3          4 402 di                                  ; Disable interrupts to prevent use of IY register
-E3D6 FD E5       4 403 push    iy                          ; Store system variables pointer
-E3D8             4 405 ; Prepare to disassemble 
-E3D8 E5          4 406 push    hl                          ; Copy start address of instruction
-E3D9 FD E1       4 407 pop     iy                          ;  to IY
-E3DB AF          4 409 xor     a
-E3DC 21 39 01    4 410 Realloc_53          ld      hl, iDisIndex-START+1       ; Clear index instruction opcode
-E3DF 77          4 411 ld      (hl), a
-E3E0 47          4 412 ld      b, a                        ; Offset to instruction's primary opcode
-E3E1 5F          4 413 ld      e, a                        ; Clear prefix for extended instructions
-E3E2 FD 7E 00    4 414 ld      a, (iy+0)                   ; Instruction's primary opcode 
-E3E5             4 416 ; Check for index register instruction (IX or IY)
-E3E5 FE DD       4 417 cp      $DD                         ; IX instruction?
-E3E7 28 04       4 418 jr      z, Index                    ; Yes, so skip
-E3E9 FE FD       4 419 cp      $FD                         ; IY instruction?
-E3EB 20 05       4 420 jr      nz, NotIndex                ; No, so skip
-E3ED             4 421 Index:
-E3ED 77          4 422 ld      (hl), a                     ; Store index instruction opcode
-E3EE 04          4 423 inc     b                           ; Increment offset to primary opcode
-E3EF FD 7E 01    4 424 ld      a, (iy+1)                   ; Get next opcode byte
-E3F2             4 425 NotIndex:
-E3F2             4 426 ; Check for extended instruction
-E3F2 FE CB       4 427 cp      $CB                         ; Extended instruction?
-E3F4 28 04       4 428 jr      z, Extend                   ; Yes, so skip
-E3F6 FE ED       4 429 cp      $ED                         ; Extended instruction?
-E3F8 20 1B       4 430 jr      nz, NotExtend               ; No, so skip
-E3FA             4 431 Extend:
-E3FA 5F          4 432 ld      e, a                        ; Store prefix for extended instructions
-E3FB 04          4 433 inc     b                           ; Increment offset to primary opcode
-E3FC 7E          4 434 ld      a, (hl)                     ; Get index instruction opcode
-E3FD B7          4 435 or      a                           ; Is this an index instruction?
-E3FE 78          4 436 ld      a, b                        ; Prepare to read primary opcode
-E3FF 28 01       4 437 jr      z, ExNoIndx                 ; No, so skip
-E401 3C          4 438 inc     a                           ; Yes, skip index displacement byte
-E402             4 439 ExNoIndx:
-E402 CD A8 03    4 440 Realloc_54          call    DisGetOpcode-START
-E405             4 441 ; DD/FD CB d xx: always disassemble as (IX/IY+d); the register copy is added later
-E405 4F          4 442 ld      c, a                        ; Save opcode
-E406 7E          4 443 ld      a, (hl)                     ; Get index instruction opcode
-E407 B7          4 444 or      a                           ; Is this an index instruction?
-E408 79          4 445 ld      a, c                        ; Restore opcode
-E409 28 0A       4 446 jr      z, NotExtend                ; No, so skip
-E40B 7B          4 447 ld      a, e                        ; Get prefix for extended instructions
-E40C FE CB       4 448 cp      $CB                         ; Is it CB?
-E40E 79          4 449 ld      a, c                        ; Restore opcode
-E40F 20 04       4 450 jr      nz, NotExtend               ; No, so skip
-E411 E6 F8       4 451 and     %11111000                   ; Force register field
-E413 F6 06       4 452 or      %00000110                   ;  to (HL)
-E415             4 453 NotExtend:
-E415 57          4 454 ld      d, a                        ; Remember instruction's primary opcode
-E416 32 30 02    4 455 Realloc_55          ld      (iDisOpcode-START+1), a     ; Store primary opcode
-E419             4 457 ; Locate instruction table entry for current instruction
-E419             4 458 ; BASIC: (i And iMask(n)) = (iValue(n) And iMask(n)) ?
-E419             4 459 Table:
-E419 DD 7E 00    4 460 ld      a, (ix+0)                   ; Get opcode value from table
-E41C DD A6 01    4 461 and     (ix+1)                      ; AND with opcode mask from table
-E41F 4F          4 462 ld      c, a                        ; Store Value AND Mask
-E420 DD 7E 01    4 463 ld      a, (ix+1)                   ; Get opcode mask from table
-E423 A2          4 464 and     d                           ; AND with instruction being disassembled
-E424 B9          4 465 cp      c                           ; Is this the correct table entry?
-E425 20 14       4 466 jr      nz, NotFound                ; No, so this is not the correct table
-E427             4 467 ; BASIC: ... AND (p = iPrecode(n)) ?
-E427 AF          4 468 xor     a                           ; Default precode for comparison = 0x00
-E428 DD CB 03 7E 4 469 bit     7, (ix+3)                   ; Precode (index or extended)?
-E42C 28 0A       4 470 jr      z, GotPrCode                ; No, so skip
-E42E 3E CB       4 471 ld      a, $CB                      ; Default precode for comparison = 0xCB
-E430 DD CB 03 76 4 472 bit     6, (ix+3)                   ; Precode = 0xED?
-E434 28 02       4 473 jr      z, GotPrCode                ; No, so skip
-E436 3E ED       4 474 ld      a, $ED                      ; Yes, so precode for comparison = 0xED
-E438             4 475 GotPrCode:
-E438 BB          4 476 cp      e                           ; Compare table precode with instruction
-E439 28 09       4 477 jr      z, Found                    ; Yes, so this is the correct table
-E43B             4 478 NotFound:
-E43B 78          4 479 ld      a, b                        ; Preserve offset to primary opcode
-E43C 01 05 00    4 480 ld      bc, 5                       ; Point to next table entry
-E43F DD 09       4 481 add     ix, bc
-E441 47          4 482 ld      b, a                        ; Restore offset to primary opcode
-E442 18 D5       4 483 jr      Table
-E444             4 485 ; We now have the correct instruction table entry (pointer to by IX)
-E444             4 486 ; BASIC: (p = iPrecode(n)) And (i And iMask(n)) = (iValue(n) And iMask(n))
-E444             4 487 Found:
-E444 DD 7E 02    4 488 ld      a, (ix+2)                   ; Get operation string number
-E447 21 54 01    4 489 Realloc_56          ld      hl, iDisOpStr-START+1       ; Store operation string number
-E44A 77          4 490 ld      (hl), a
-E44B CD 26 01    4 491 Realloc_57          call    DisWrString-START           ; Write operation string
-E44E 3E 20       4 493 ld      a, ' '                      ; Write space
-E450 CD 13 01    4 494 Realloc_58          call    StrWrChar-START
-E453             4 496 ; BASIC: Operand sString(iOperand1(n)), t
-E453 DD 7E 03    4 497 ld      a, (ix+3)                   ; Get operand #1 string number
-E456 4A          4 498 ld      c, d                        ; Get primary opcode value
-E457 CD 88 01    4 499 Realloc_59          call    DisWrOperand-START
-E45A             4 501 ; BASIC: Operand sString(iOperand2(n)), t
-E45A DD 7E 04    4 502 ld      a, (ix+4)                   ; Get operand #2 string number
-E45D 3D          4 503 dec     a                           ; Is it 1? (null string)
-E45E 28 0C       4 504 jr      z, NoOp2                    ; Yes, so skip this operand
-E460 3E 2C       4 506 ld      a, ','                      ; Get comma character
-E462 CD 13 01    4 507 Realloc_60          call    StrWrChar-START             ; Write comma to string
-E465 DD 7E 04    4 509 ld      a, (ix+4)                   ; Get operand #2 string number
-E468 4A          4 510 ld      c, d                        ; Get primary opcode value
-E469 CD 88 01    4 511 Realloc_61          call    DisWrOperand-START
-E46C             4 512 NoOp2:
-E46C             4 513 ; Undocumented DD/FD CB d xx also copy the result to a register:
-E46C             4 514 ;  show it as ",r" unless it is BIT or the register field is (HL)
-E46C 7B          4 515 ld      a, e                        ; Get prefix for extended instructions
-E46D FE CB       4 516 cp      $CB                         ; CB instruction?
-E46F 20 2C       4 517 jr      nz, NoRegCopy               ; No, so skip
-E471 78          4 518 ld      a, b                        ; Get offset into instruction
-E472 FE 03       4 519 cp      3                           ; Indexed (DD/FD CB d xx)?
-E474 20 27       4 520 jr      nz, NoRegCopy               ; No, so skip
-E476 FD 7E 03    4 521 ld      a, (iy+3)                   ; Get real opcode
-E479 E6 C0       4 522 and     %11000000                   ; Isolate instruction group
-E47B FE 40       4 523 cp      %01000000                   ; BIT instruction?
-E47D 28 1E       4 524 jr      z, NoRegCopy                ; Yes, no register copy
-E47F FD 7E 03    4 525 ld      a, (iy+3)                   ; Get real opcode again
-E482 E6 07       4 526 and     %00000111                   ; Isolate register field
-E484 FE 06       4 527 cp      6                           ; Is it (HL)?
-E486 28 15       4 528 jr      z, NoRegCopy                ; Yes, documented instruction
-E488 4F          4 529 ld      c, a                        ; C = offset into register string
-E489 3E 2C       4 530 ld      a, ','                      ; Write comma
-E48B CD 13 01    4 531 Realloc_62          call    StrWrChar-START
-E48E 3E 0E       4 532 ld      a, kDisRegs                 ; String 'BCDEHL-A'
-E490 CD B7 03    4 533 Realloc_63          call    FindStringInList-START      ; HL = start of string
-E493 79          4 534 ld      a, c                        ; Add register offset
-E494 85          4 535 add     a, l
-E495 6F          4 536 ld      l, a
-E496 30 01       4 537 jr      nc, RegNoOver               ; Skip if no overflow
-E498 24          4 538 inc     h                           ; Overflow so increment hi byte
-E499             4 539 RegNoOver:
-E499 7E          4 540 ld      a, (hl)                     ; Get register character
-E49A CD 1E 01    4 541 Realloc_64          call    DisWrChar-START             ; Write it (bit 7 masked off)
-E49D             4 542 NoRegCopy:
-E49D             4 543 ; Finish building mnemonic string
-E49D 3E 0D       4 544 ld      a, CHR_ENTER
-E49F CD 13 01    4 545 Realloc_65          call    StrWrChar-START
-E4A2 78          4 547 ld      a, b                        ; Get offset into instruction
-E4A3 3C          4 548 inc     a                           ; Increment to give instruction length
-E4A4 FD E1       4 550 pop     iy                          ; Restore system variables pointer
-E4A6 FB          4 551 ei                                  ; Enable interrupts
-E4A7 C9          4 552 ret
-E4A8             4 555 ; Disassembler: Get instruction opcode
-E4A8             4 556 ;   On entry: A = Offset from start of instruction
-E4A8             4 557 ;             IY = Start of instruction
-E4A8             4 558 ;   On exit:  A = Opcode
-E4A8             4 559 ;             BC DE HL IX IY I AF' BC' DE' HL' preserved
-E4A8             4 560 DisGetOpcode:
-E4A8 C5          4 561 push    bc                          ; Store registers
-E4A9 FD E5       4 562 push    iy
-E4AB 4F          4 563 ld      c, a                        ; Offset from start of instruction
-E4AC 06 00       4 564 ld      b, 0                        ; Clear hi byte ready for addition
-E4AE FD 09       4 565 add     iy, bc                      ; Calculate location of opcode
-E4B0 FD 7E 00    4 566 ld      a, (iy+0)                   ; Get opcode from memory
-E4B3 FD E1       4 567 pop     iy                          ; Restore registers
-E4B5 C1          4 568 pop     bc
-E4B6 C9          4 569 ret
-E4B7             4 571 ; Disassembler: How it works...
-E4B7             4 572 ; Solution is to use data table to define functions for each operand (see below)
-E4B7             4 573 ; Decoding table: where the table entry is determined by the operand string number
-E4B7             4 574 ; String numbers 0 to 12:
-E4B7             4 575 ;   If bracket flagged print "("
-E4B7             4 576 ;   If immediate byte flagged print hex byte at PC+Offset+1, Offset += 1
-E4B7             4 577 ;   If immediate word flagged print word byte at PC+Offset+1 and PC+Offset+2, Offset += 2
-E4B7             4 578 ;   If bracket flagged print ")"
-E4B7             4 579 ;   If substitution string specified: (non-zero value)
-E4B7             4 580 ;     n = opcode and SubsMask
-E4B7             4 581 ;     n = n >> x, where x is the number of right shifts of the mask til bit 0 is a 1
-E4B7             4 582 ;     If subsLen is 2 then n = n << 1
-E4B7             4 583 ;     c =  character at (start of Substitution String + n + 0)
-E4B7             4 584 ;     if = "-" then print "(HL)" else print character c
-E4B7             4 585 ;     If SubsLen = 2 then
-E4B7             4 586 ;       print character at (start of Substitution String + n + 1)
-E4B7             4 587 ;     Endif
-E4B7             4 588 ;   End if
+E21E             4 19 kDisOpMask:         EQU     $3F                         ; Operand 1 mask to exclude pre-code bits
+E21E             4 21 ; Added in disASM (not in the original SCM)
+E21E             4 22 kDisH:              EQU     $6E                         ; Operand string 'H' (replaced by IXH/IYH)
+E21E             4 23 kDisL:              EQU     $71                         ; Operand string 'L' (replaced by IXL/IYL)
+E21E             4 24 kDisRegs:           EQU     $0E                         ; Substitution string 'BCDEHL-A' (register copy
+E21E             4 25 ;  of undocumented DD/FD CB instructions)
+E21E             4 26 kDisRstAddr:        EQU     $13                         ; Substitution string for RST addresses ('$' prefix)
+E21E             4 27 kDisDEFB:           EQU     $74                         ; String 'DEFB $' (data mode)
+E21E             4 28 kDisComma:          EQU     $75                         ; String ',$' (data mode)
+E21E             4 30 ; Control characters
+E21E             4 31 CHR_ENTER           EQU     $0D
+E21E             4 33 ; Disassembler: Write character to string buffer
+E21E             4 34 ;   On entry: A = Character to write
+E21E             4 35 ;             B, IY = as DisWrString, used only if A is "-"
+E21E             4 36 ;   On exit:  BC DE HL IX IY I AF' BC' DE' HL' preserved
+E21E             4 37 ;             (if "(IX/IY+d)" is written, B and C change as in DisWrString)
+E21E             4 38 ; This version of write character removes bit 7 (the end string flag)
+E21E             4 39 ; and replaces "-" with "(HL)"
+E21E             4 40 DisWrChar:
+E21E E6 7F       4 41 and     %01111111                   ; Mask off bit 7 (string end bit)
+E220 FE 2D       4 42 cp      '-'                         ; Code for "(HL)" ?
+E222 20 EF       4 43 jr      nz, StrWrChar               ; No, print character and return
+E224 3E 15       4 45 ld      a, kDisBracHL               ; String number for "(HL)"
+E226             4 46 ; Write disassembler string
+E226             4 47 ;   On entry: A = Disassembler data string number
+E226             4 48 ;             B = Offset to current opcode from start of instruction
+E226             4 49 ;             IY = Start address for current instruction
+E226             4 50 ;   On exit:  DE HL IX IY I AF' BC' DE' HL' preserved
+E226             4 51 ;             B is incremented and C changed if (IX/IY+d) is substituted
+E226             4 52 ;             (otherwise C is preserved)
+E226             4 53 ; This version of write string removes bit 7 (the end of string flag)
+E226             4 54 ; If iDisIndex (the current index instruction opcode) is 0xDD or 0xFD,
+E226             4 55 ; strings are replaced:
+E226             4 56 ;   HL is replaced with IX or IY, H with IXH or IYH, L with IXL or IYL
+E226             4 57 ;   (HL) is replaced with (IX+d) or (IY+d), except for JP instruction
+E226             4 58 ;   where it is just replaced by (IX) or (IY)
+E226             4 59 DisWrString:
+E226 E5          4 60 push    hl                          ; Store HL register
+E227 6F          4 62 ld      l, a                        ; Store string number
+E228 FE 6E       4 63 cp      kDisH                       ; String = H ?
+E22A 28 0C       4 64 jr      z, Subs                     ; Yes, so go do substitution
+E22C FE 71       4 65 cp      kDisL                       ; String = L ?
+E22E 28 08       4 66 jr      z, Subs                     ; Yes, so go do substitution
+E230 FE 15       4 67 cp      kDisBracHL                  ; String = (HL) ?
+E232 28 04       4 68 jr      z, Subs                     ; Yes, so go do substitution
+E234 FE 18       4 69 cp      kDisHL                      ; String = HL ?
+E236 20 0B       4 70 jr      nz, GotString               ; No, so just write the string
+E238             4 71 ; Substitute IX/IY in HL string or (IX/IY+d) in (HL) string
+E238             4 72 Subs:
+E238             4 73 iDisIndex:
+E238 3E 00       4 74 ld      a, $00                      ; Get index instruction opcode
+E23A B7          4 75 or      a                           ; Index instruction?
+E23B 28 06       4 76 jr      z, GotString                ; No, so skip substitutions
+E23D 2C          4 77 inc     l                           ; Increment to IX string number
+E23E FE DD       4 78 cp      $DD                         ; IX instruction?
+E240 28 01       4 79 jr      z, GotString                ; Yes, so go write it
+E242 2C          4 80 inc     l                           ; Increment to IY string
+E243             4 81 GotString:
+E243 7D          4 82 ld      a, l                        ; Get string number
+E244 CD B3 03    4 83 Realloc_14          call    FindStringInList-START      ; Find start of string A
+E247             4 85 ; HL now points to disassembler string
+E247             4 86 Char:
+E247 7E          4 87 ld      a, (hl)                     ; Get character from string
+E248 E6 7F       4 88 and     %01111111                   ; Mask off string end bit
+E24A FE 2B       4 89 cp      '+'                         ; Is it a '+' sign (displacement) ?
+E24C 28 05       4 90 jr      z, Plus                     ; Yes, go to write displacement
+E24E CD 13 01    4 91 Realloc_15          call    StrWrChar-START             ; Write character
+E251 18 2E       4 92 jr      Next                        ; Skip to next character
+E253             4 93 ; Encountered a plus sign so expecting to show a displacement
+E253             4 94 Plus:
+E253             4 95 iDisOpStr:
+E253 3E 00       4 96 ld      a, $00                      ; Get instruction string
+E255 FE 1E       4 97 cp      kDisJP                      ; JP instruction?
+E257 20 07       4 98 jr      nz, Displace                ; No, so go show displacement
+E259 3E 29       4 99 ld      a, ')'                      ; Yes, so just terminate with ')'
+E25B CD 13 01    4 100 Realloc_16          call    StrWrChar-START             ; Write close bracket character
+E25E 18 26       4 101 jr      Exit
+E260             4 102 ; Show displacement in (IX+...) and (IY+...) instructions
+E260             4 103 Displace:
+E260 FD 7E 02    4 104 ld      a, (iy+2)                   ; Get index instruction displacement
+E263 0E 2B       4 105 ld      c, '+'                      ; Assume it is positive
+E265 FE 80       4 106 cp      $80                         ; Is it negative?
+E267 38 04       4 107 jr      c, Convert                  ; No, so keep '+'
+E269 ED 44       4 108 neg                                 ; Yes, so get its absolute value
+E26B 0E 2D       4 109 ld      c, '-'                      ;  and use '-'
+E26D             4 110 Convert:
+E26D F5          4 111 push    af                          ; Store absolute displacement
+E26E 79          4 112 ld      a, c                        ; Write plus or minus
+E26F CD 13 01    4 113 Realloc_17          call    StrWrChar-START
+E272 3E 24       4 114 ld      a, '$'                      ; Write '$'
+E274 CD 13 01    4 115 Realloc_18          call    StrWrChar-START
+E277 F1          4 116 pop     af                          ; Restore absolute displacement
+E278 CD 02 01    4 117 Realloc_19          call    StrWrHexByte-START          ; Write index instruction displacement
+E27B 3E 29       4 118 ld      a, ')'
+E27D CD 13 01    4 119 Realloc_20          call    StrWrChar-START             ; Write close bracket character
+E280 04          4 120 inc     b                           ; Increment opcode offset
+E281             4 121 ; Consider next character in disassembler string
+E281             4 122 Next:
+E281 CB 7E       4 123 bit     7, (hl)                     ; End of string?
+E283 23          4 124 inc     hl                          ; Point to next character
+E284 28 C1       4 125 jr      z, Char                     ; No, so go get next character
+E286             4 126 Exit:
+E286 E1          4 127 pop     hl                          ; Restore HL register
+E287 C9          4 128 ret
+E288             4 131 ; Disassembler: Write operand to buffer
+E288             4 132 ;   On entry: A = Operand string number
+E288             4 133 ;             B = Offset to opcode from start of instruction
+E288             4 134 ;             C = Primary op-code
+E288             4 135 ;             IY = Start address of instruction
+E288             4 136 ;   On exit:  A = Unspecified
+E288             4 137 ;             B = Updated offset to opcode from start of instruction
+E288             4 138 ;             C = Not specified
+E288             4 139 ;             DE HL IX IY I AF' BC' DE' HL' preserved
+E288             4 140 DisWrOperand:
+E288 E6 3F       4 141 and     kDisOpMask                  ; Mask off flag bits
+E28A FE 0E       4 142 cp      kDisSubsL+1                 ; Substitution operand string?
+E28C 30 98       4 143 jr      nc, DisWrString             ; No, so just write string
+E28E E5          4 145 push    hl                          ; Store registers
+E28F D5          4 146 push    de
+E290             4 148 ; Calculate operand table location for this operand and get details
+E290 21 66 07    4 149 Realloc_21          ld      hl, DisOperandTable-START-2 ; HL points to DisOperandTable address (-2)
+E293 87          4 150 add     a, a                        ; Two bytes per entry
+E294 16 00       4 151 ld      d, 0                        ; Move HL to operand address
+E296 5F          4 152 ld      e, a
+E297 19          4 153 add     hl, de
+E298 5E          4 154 ld      e, (hl)                     ; Get substitution string number
+E299 23          4 155 inc     hl                          ; Point to BIILMM bits
+E29A 56          4 156 ld      d, (hl)                     ; Get BIILMM function bits
+E29B D5          4 158 push    de                          ; So we can use E for scratch reg
+E29C             4 159 ; Process this operand as detailed in DE, left bracket?
+E29C CB 6A       4 160 bit     kDisBrack, d                ; Bracket flagged?
+E29E 28 05       4 161 jr      z, NoBracL                  ; No, so skip
+E2A0 3E 28       4 162 ld      a, '('                      ; Get left bracket character
+E2A2 CD 13 01    4 163 Realloc_22          call    StrWrChar-START             ; Print left bracket
+E2A5             4 164 NoBracL:
+E2A5             4 165 ; Process this operand as detailed in DE, immediate value?
+E2A5 CB 62       4 166 bit     kDisImmed, d                ; Immediate value flagged?
+E2A7 28 3D       4 167 jr      z, NoImmedia                ; No, so skip
+E2A9 3E 24       4 168 ld      a, '$'
+E2AB CD 13 01    4 169 Realloc_23          call    StrWrChar-START             ; Write '$'
+E2AE 04          4 170 inc     b                           ; Increment offset to lo byte
+E2AF 78          4 171 ld      a, b                        ; Offset to instruction byte
+E2B0 CD A4 03    4 172 Realloc_24          call    DisGetOpcode-START          ; Get lo byte of immediate value
+E2B3 5F          4 173 ld      e, a                        ; Store lo byte of immediate value
+E2B4 CB 5A       4 174 bit     kDisWord, d                 ; Immediate value is a word?
+E2B6 20 22       4 175 jr      nz, ImmedWord               ; Yes, so go write it
+E2B8             4 176 ; Immediate value is a byte: is it the displacement of a relative jump?
+E2B8 3A 54 01    4 177 Realloc_25          ld      a, (iDisOpStr-START+1)      ; Get operation string number
+E2BB FE 1B       4 178 cp      kDisJR                      ; JR instruction?
+E2BD 28 04       4 179 jr      z, Relative                 ; Yes, so write destination address
+E2BF FE 1C       4 180 cp      kDisDJNZ                    ; DJNZ instruction?
+E2C1 20 1F       4 181 jr      nz, ImmedLo                 ; No, so write immediate byte
+E2C3             4 182 ; Relative jump: write the destination address instead of the displacement
+E2C3             4 183 Relative:
+E2C3 D5          4 184 push    de                          ; Store registers (HL is not used after this)
+E2C4 C5          4 185 push    bc
+E2C5 FD E5       4 186 push    iy                          ; HL = start of instruction
+E2C7 E1          4 187 pop     hl
+E2C8 48          4 188 ld      c, b                        ; BC = offset to displacement + 1
+E2C9 06 00       4 189 ld      b, 0                        ;  (instruction length)
+E2CB 0C          4 190 inc     c
+E2CC 09          4 191 add     hl, bc                      ; HL = start of next instruction
+E2CD 7B          4 192 ld      a, e                        ; Get displacement
+E2CE 17          4 193 rla                                 ; Move sign bit to carry
+E2CF 9F          4 194 sbc     a, a                        ; A = $00 if positive, $FF if negative
+E2D0 57          4 195 ld      d, a                        ; DE = 16-bit signed displacement
+E2D1 19          4 196 add     hl, de                      ; HL = destination address
+E2D2 EB          4 197 ex      de, hl                      ; DE = destination address
+E2D3 CD FD 00    4 198 Realloc_26          call    StrWrHexWord-START          ; Write destination address
+E2D6 C1          4 199 pop     bc                          ; Restore registers
+E2D7 D1          4 200 pop     de
+E2D8 18 0C       4 201 jr      NoImmedia                   ; Immediate value done
+E2DA             4 202 ImmedWord:
+E2DA 04          4 203 inc     b                           ; Increment offset to hi byte
+E2DB 78          4 204 ld      a, b                        ; Offset to instruction byte
+E2DC CD A4 03    4 205 Realloc_27          call    DisGetOpcode-START          ; Get hi byte of immediate value
+E2DF CD 02 01    4 206 Realloc_28          call    StrWrHexByte-START          ; Print hi byte of immediate value
+E2E2             4 207 ImmedLo:
+E2E2 7B          4 208 ld      a, e                        ; Restore lo byte of immediate value
+E2E3 CD 02 01    4 209 Realloc_29          call    StrWrHexByte-START          ; Print lo byte of immediate value
+E2E6             4 210 NoImmedia:
+E2E6             4 211 ; Process this operand as detailed in DE, right bracket?
+E2E6 CB 6A       4 212 bit     kDisBrack, d                ; Bracket flagged?
+E2E8 28 05       4 213 jr      z, NoBracR                  ; No, so skip
+E2EA 3E 29       4 214 ld      a, ')'                      ; Get right bracket character
+E2EC CD 13 01    4 215 Realloc_30          call    StrWrChar-START             ; Print right bracket
+E2EF             4 216 NoBracR:
+E2EF             4 217 ; Process this operand as detailed in DE, substitution string?
+E2EF D1          4 218 pop     de                          ; Restore details
+E2F0 7B          4 220 ld      a, e                        ; Get substitution string number
+E2F1 B7          4 221 or      a                           ; String specified?
+E2F2 28 6F       4 222 jr      z, SubEnd                   ; No, so skip
+E2F4 7A          4 223 ld      a, d                        ; Get BIILMM function bits
+E2F5 E6 03       4 224 and     kDisMask                    ; Separate mask type bits
+E2F7 21 82 07    4 225 Realloc_31          ld      hl, DisMaskTable-START      ; Point to table of mask bits
+E2FA 85          4 226 add     a, l                        ; Add to start of table
+E2FB 6F          4 227 ld      l, a                        ; Store updated lo byte
+E2FC 30 01       4 228 jr      nc, NoOFlow                 ; Skip if no overflow
+E2FE 24          4 229 inc     h                           ; Overflow so increment hi byte
+E2FF             4 230 NoOFlow:
+E2FF 7E          4 231 ld      a, (hl)                     ; Get bit mask
+E300 A1          4 232 and     c                           ; Mask primary opcode
+E301 4F          4 233 ld      c, a                        ; Store masked primary opcode
+E302 7E          4 234 ld      a, (hl)                     ; Get bit mask
+E303             4 235 ; Now shift primary opcode (masked) to right the number of
+E303             4 236 ; times it takes to shift mask byte right before bit 1 is set
+E303             4 237 SubsShift:
+E303 CB 3F       4 238 srl     a                           ; Shift mask right
+E305 38 04       4 239 jr      c, DoneShift                ; Bit 1 was set so we're done
+E307 CB 39       4 240 srl     c                           ; Shift primary opcode (masked) right
+E309 18 F8       4 241 jr      SubsShift                   ; Go repeat..
+E30B             4 242 DoneShift:
+E30B CB 52       4 243 bit     kDisLength, d               ; Length bit flagged?
+E30D 28 02       4 244 jr      z, Single                   ; No, so skip
+E30F CB 21       4 245 sla     c                           ; Double value for two bytes
+E311             4 246 ; C is now the offset into the substitute string
+E311             4 247 Single:
+E311 7B          4 248 ld      a, e                        ; Substitute string number
+E312 FE 13       4 249 cp      kDisRstAddr                 ; RST address?
+E314 20 06       4 250 jr      nz, NotRstAddr              ; No, so skip
+E316 3E 24       4 251 ld      a, '$'                      ; Yes, so write '$' before
+E318 CD 13 01    4 252 Realloc_32          call    StrWrChar-START             ;  the hex address
+E31B 7B          4 253 ld      a, e                        ; Restore substitute string number
+E31C             4 254 NotRstAddr:
+E31C CD B3 03    4 255 Realloc_33          call    FindStringInList-START      ; Get start of string (=HL)
+E31F 79          4 256 ld      a, c                        ; Offset into string
+E320 85          4 257 add     a, l                        ; Add to start of string
+E321 6F          4 258 ld      l, a                        ; Store updated lo byte
+E322 30 01       4 259 jr      nc, NoOver                  ; Skip if no overflow
+E324 24          4 260 inc     h                           ; Overflow so increment hi byte
+E325             4 261 NoOver:
+E325 7E          4 262 ld      a, (hl)                     ; Get substitute character
+E326 4F          4 263 ld      c, a                        ; Save it for further use
+E327 FE 2A       4 264 cp      '*'                         ; Code for 2 byte HL/IX/IY string
+E329 3E 18       4 265 ld      a, kDisHL                   ; Set operation string 'HL'
+E32B 28 20       4 266 jr      z, Substitute               ; If 2 byte, go to substitutions
+E32D             4 267 iDisOpcode:
+E32D 3E 00       4 268 ld      a, $00                      ; Get primary opcode
+E32F             4 269 ; Check undocumented opcodes related to IXH, IXL, IYH and IYL (by Antonio Luque)
+E32F FE 74       4 270 cp      $74                         ; opcode = "ld (ix/iy +d),h" ?
+E331 28 1F       4 271 jr      z, NotStar                  ; Yes, skip
+E333 FE 75       4 272 cp      $75                         ; opcode = "ld (ix/iy +d),l" ?
+E335 28 1B       4 273 jr      z, NotStar                  ; Yes, skip
+E337 FE 66       4 274 cp      $66                         ; opcode = "ld h,(ix/iy +d)" ?
+E339 28 17       4 275 jr      z, NotStar                  ; Yes, skip
+E33B FE 6E       4 276 cp      $6E                         ; opcode = "ld l,(ix/iy +d)" ?
+E33D 28 13       4 277 jr      z, NotStar                  ; Yes, skip
+E33F 79          4 278 ld      a, c                        ; Retrieve substitute character
+E340 FE 48       4 279 cp      'H'                         ; Is it 'H' ?
+E342 3E 6E       4 280 ld      a, kDisH                    ; Set operation string 'H'
+E344 28 07       4 281 jr      z, Substitute               ; If 'H', go to substitutions
+E346 79          4 282 ld      a, c                        ; Retrieve substitute character
+E347 FE 4C       4 283 cp      'L'                         ; Is it 'L' ?
+E349 3E 71       4 284 ld      a, kDisL                    ; Set operation string 'L'
+E34B 20 05       4 285 jr      nz, NotStar                 ; If Not 'L', skip
+E34D             4 286 Substitute:
+E34D CD 26 01    4 287 Realloc_34          call    DisWrString-START           ; Print string with substitutions
+E350 18 11       4 288 jr      SubEnd                      ; Exit
+E352             4 289 NotStar:
+E352 79          4 290 ld      a, c                        ; Retrieve substitute character
+E353 CD 1E 01    4 291 Realloc_35          call    DisWrChar-START             ; Print character with filters
+E356 CB 52       4 292 bit     kDisLength, d               ; Length bit flagged?
+E358 28 09       4 293 jr      z, SubEnd                   ; No, so skip
+E35A 23          4 294 inc     hl                          ; Point to second substitute character
+E35B 7E          4 295 ld      a, (hl)                     ; Get substitute character
+E35C E6 7F       4 296 and     %01111111                   ; Mask off string end bit
+E35E FE 2E       4 297 cp      '.'                         ; Do not print '.' character
+E360 C4 1E 01    4 298 Realloc_36          call    nz, DisWrChar-START         ; Print character with filters
+E363             4 299 SubEnd:
+E363 D1          4 300 pop     de                          ; Restore registers
+E364 E1          4 301 pop     hl
+E365 C9          4 302 ret
+E366             4 305 ; Disassembler: Write full disassembly to string buffer
+E366             4 306 ;   On entry: HL = Start of instruction to be disassembled
+E366             4 307 ;   On exit:  String buffer (kStrBuffer) = length byte + address, opcodes and mnemonic
+E366             4 308 ;             HL = Start address of next instruction
+E366             4 309 ;             A BC DE IX changed
+E366             4 310 ;             IY I AF' BC' DE' HL' preserved
+E366             4 311 DisWrInstruction:
+E366 E5          4 312 push    hl                          ; Store start of instruction to be disassembled
+E367             4 314 ; Fill string buffer for address and opcodes with spaces
+E367 06 10       4 315 ld      b, 16                       ; B = buffer length (loop counter)
+E369 11 95 07    4 316 Realloc_37          ld      de, kStrBuffer-START+1      ; DE points to string buffer (after length byte)
+E36C 3E 20       4 317 ld      a, ' '                      ; Set space character
+E36E             4 318 SpcLoop:
+E36E 12          4 319 ld      (de), a                     ; Put a space on the string buffer
+E36F 13          4 320 inc     de                          ; Move DE to next position of the string buffer
+E370 10 FC       4 321 djnz    SpcLoop                     ; Loop until fill all buffer positions
+E372 DD 21 33 05 4 323 Realloc_38          ld      ix, DisInst-START           ; Start of instruction table
+E376 ED 53 15 01 4 324 Realloc_39          ld      (iStrStart-START+1), de     ; Initialise string for mnemonic
+E37A 3A 8C 00    4 325 Realloc_40          ld      a, (iCursor-START+1)        ; Get mode (cursor letter)
+E37D FE 44       4 326 cp      'D'                         ; Data mode?
+E37F C4 D3 02    4 327 Realloc_41          call    nz, DisWrMnemonic-START     ; No, disassembly mnemonic pointed by HL
+E382 CC AE 02    4 328 Realloc_42          call    z, DisWrData-START          ; Yes, write data bytes (DEFB)
+E385             4 330 ; Add disassembly address and opcodes
+E385 47          4 331 ld      b, a                        ; B = instruction length (loop counter)
+E386 11 94 07    4 333 Realloc_43          ld      de, kStrBuffer-START        ; DE points to the string for opcodes
+E389 2A 15 01    4 334 Realloc_44          ld      hl, (iStrStart-START+1)     ; HL points to last character+1 of string for mnemonic
+E38C A7          4 335 and     a                           ; Reset carry flag
+E38D ED 52       4 336 sbc     hl, de                      ; Calculate length of total string (+1)
+E38F EB          4 337 ex      de, hl                      ; E = length of total string (+1), move HL to string for opcodes
+E390 73          4 338 ld      (hl), e                     ; Save length at begin of string
+E391 35          4 339 dec     (hl)                        ; Adjust string length
+E392 23          4 340 inc     hl                          ; Move HL to the first character of the string
+E393 22 15 01    4 341 Realloc_45          ld      (iStrStart-START+1), hl     ; Initialise string for opcodes
+E396 E1          4 343 pop     hl                          ; Restore current instruction address
+E397 54          4 345 ld      d, h                        ; Get start of instruction..
+E398 5D          4 346 ld      e, l
+E399 3E 24       4 347 ld      a, '$'                      ; Write '$'
+E39B CD 13 01    4 348 Realloc_46          call    StrWrChar-START
+E39E CD FD 00    4 349 Realloc_47          call    StrWrHexWord-START          ; Write start address of this line
+E3A1 3E 20       4 350 ld      a, ' '                      ; Write space
+E3A3 CD 13 01    4 351 Realloc_48          call    StrWrChar-START
+E3A6             4 353 Opcode:
+E3A6 7E          4 354 ld      a, (hl)                     ; Get instruction opcode
+E3A7 CD 02 01    4 355 Realloc_49          call    StrWrHexByte-START          ; Write as hex byte
+E3AA 23          4 356 inc     hl                          ; Point to next byte
+E3AB 10 F9       4 357 djnz    Opcode                      ; Loop until all hex bytes written
+E3AD C9          4 358 ret
+E3AE             4 361 ; Disassembler: Write data bytes to string buffer
+E3AE             4 362 ;   On entry: HL = Start of data
+E3AE             4 363 ;   On exit:  "DEFB $xx,$xx,$xx" written to string buffer (up to 3 bytes,
+E3AE             4 364 ;             the line ends at the "to" address)
+E3AE             4 365 ;             A = Number of bytes (1 to 3)
+E3AE             4 366 ;             B C DE HL changed (HL is restored by caller)
+E3AE             4 367 ;             IX IY I AF' BC' DE' HL' preserved
+E3AE             4 368 DisWrData:
+E3AE 06 03       4 369 ld      b, 3                        ; Maximum number of bytes per line
+E3B0 3E 74       4 370 ld      a, kDisDEFB                 ; First string: "DEFB $"
+E3B2             4 371 DataLoop:
+E3B2 CD 26 01    4 372 Realloc_50          call    DisWrString-START           ; Write "DEFB $" or ",$"
+E3B5 7E          4 373 ld      a, (hl)                     ; Get data byte
+E3B6 CD 02 01    4 374 Realloc_51          call    StrWrHexByte-START          ; Write it as hex byte
+E3B9             4 375 iDataTo:
+E3B9 11 00 00    4 376 ld      de, $0000                   ; DE = "to" address (self-modified)
+E3BC A7          4 377 and     a                           ; Reset carry flag
+E3BD ED 52       4 378 sbc     hl, de                      ; Is this byte at the "to" address? (Z if equal)
+E3BF 19          4 379 add     hl, de                      ; Restore HL (zero flag is kept)
+E3C0 20 03       4 380 jr      nz, NotLast                 ; No, so continue
+E3C2 05          4 381 dec     b                           ; Yes, count this byte
+E3C3 18 05       4 382 jr      DataEnd                     ;  and finish the line
+E3C5             4 383 NotLast:
+E3C5 23          4 384 inc     hl                          ; Point to next byte
+E3C6 3E 75       4 385 ld      a, kDisComma                ; Next string: ",$"
+E3C8 10 E8       4 386 djnz    DataLoop                    ; Loop for each byte
+E3CA             4 387 DataEnd:
+E3CA 3E 0D       4 388 ld      a, CHR_ENTER                ; End of line
+E3CC CD 13 01    4 389 Realloc_52          call    StrWrChar-START
+E3CF 3E 03       4 390 ld      a, 3                        ; Number of bytes = 3 - B
+E3D1 90          4 391 sub     b
+E3D2 C9          4 392 ret
+E3D3             4 395 ; Disassembler: Write mnemonic only to string buffer
+E3D3             4 396 ;   On entry: HL = Start of instruction to be disassembled
+E3D3             4 397 ;             IX = Start of instruction table (DisInst)
+E3D3             4 398 ;   On exit:  Mnemonic is written to current string buffer
+E3D3             4 399 ;             A = Length of instruction in bytes
+E3D3             4 400 ;             BC DE HL IX changed
+E3D3             4 401 ;             IY I AF' BC' DE' HL' preserved
+E3D3             4 402 DisWrMnemonic:
+E3D3 F3          4 403 di                                  ; Disable interrupts to prevent use of IY register
+E3D4 FD E5       4 404 push    iy                          ; Store system variables pointer
+E3D6             4 406 ; Prepare to disassemble
+E3D6 E5          4 407 push    hl                          ; Copy start address of instruction
+E3D7 FD E1       4 408 pop     iy                          ;  to IY
+E3D9 AF          4 410 xor     a
+E3DA 21 39 01    4 411 Realloc_53          ld      hl, iDisIndex-START+1       ; Clear index instruction opcode
+E3DD 77          4 412 ld      (hl), a
+E3DE 47          4 413 ld      b, a                        ; Offset to instruction's primary opcode
+E3DF 5F          4 414 ld      e, a                        ; Clear prefix for extended instructions
+E3E0 FD 7E 00    4 415 ld      a, (iy+0)                   ; Instruction's primary opcode
+E3E3             4 417 ; Check for index register instruction (IX or IY)
+E3E3 FE DD       4 418 cp      $DD                         ; IX instruction?
+E3E5 28 04       4 419 jr      z, Index                    ; Yes, so skip
+E3E7 FE FD       4 420 cp      $FD                         ; IY instruction?
+E3E9 20 05       4 421 jr      nz, NotIndex                ; No, so skip
+E3EB             4 422 Index:
+E3EB 77          4 423 ld      (hl), a                     ; Store index instruction opcode
+E3EC 04          4 424 inc     b                           ; Increment offset to primary opcode
+E3ED FD 7E 01    4 425 ld      a, (iy+1)                   ; Get next opcode byte
+E3F0             4 426 NotIndex:
+E3F0             4 427 ; Check for extended instruction
+E3F0 FE CB       4 428 cp      $CB                         ; Extended instruction?
+E3F2 28 04       4 429 jr      z, Extend                   ; Yes, so skip
+E3F4 FE ED       4 430 cp      $ED                         ; Extended instruction?
+E3F6 20 1B       4 431 jr      nz, NotExtend               ; No, so skip
+E3F8             4 432 Extend:
+E3F8 5F          4 433 ld      e, a                        ; Store prefix for extended instructions
+E3F9 04          4 434 inc     b                           ; Increment offset to primary opcode
+E3FA 7E          4 435 ld      a, (hl)                     ; Get index instruction opcode
+E3FB B7          4 436 or      a                           ; Is this an index instruction?
+E3FC 78          4 437 ld      a, b                        ; Prepare to read primary opcode
+E3FD 28 01       4 438 jr      z, ExNoIndx                 ; No, so skip
+E3FF 3C          4 439 inc     a                           ; Yes, skip index displacement byte
+E400             4 440 ExNoIndx:
+E400 CD A4 03    4 441 Realloc_54          call    DisGetOpcode-START
+E403             4 442 ; DD/FD CB d xx: always disassemble as (IX/IY+d); the register copy is added later
+E403 4F          4 443 ld      c, a                        ; Save opcode
+E404 7E          4 444 ld      a, (hl)                     ; Get index instruction opcode
+E405 B7          4 445 or      a                           ; Is this an index instruction?
+E406 79          4 446 ld      a, c                        ; Restore opcode
+E407 28 0A       4 447 jr      z, NotExtend                ; No, so skip
+E409 7B          4 448 ld      a, e                        ; Get prefix for extended instructions
+E40A FE CB       4 449 cp      $CB                         ; Is it CB?
+E40C 79          4 450 ld      a, c                        ; Restore opcode
+E40D 20 04       4 451 jr      nz, NotExtend               ; No, so skip
+E40F E6 F8       4 452 and     %11111000                   ; Force register field
+E411 F6 06       4 453 or      %00000110                   ;  to (HL)
+E413             4 454 NotExtend:
+E413 57          4 455 ld      d, a                        ; Remember instruction's primary opcode
+E414 32 2E 02    4 456 Realloc_55          ld      (iDisOpcode-START+1), a     ; Store primary opcode
+E417             4 458 ; Locate instruction table entry for current instruction
+E417             4 459 ; BASIC: (i And iMask(n)) = (iValue(n) And iMask(n)) ?
+E417             4 460 Table:
+E417 DD 7E 00    4 461 ld      a, (ix+0)                   ; Get opcode value from table
+E41A DD A6 01    4 462 and     (ix+1)                      ; AND with opcode mask from table
+E41D 4F          4 463 ld      c, a                        ; Store Value AND Mask
+E41E DD 7E 01    4 464 ld      a, (ix+1)                   ; Get opcode mask from table
+E421 A2          4 465 and     d                           ; AND with instruction being disassembled
+E422 B9          4 466 cp      c                           ; Is this the correct table entry?
+E423 20 14       4 467 jr      nz, NotFound                ; No, so this is not the correct table
+E425             4 468 ; BASIC: ... AND (p = iPrecode(n)) ?
+E425 AF          4 469 xor     a                           ; Default precode for comparison = 0x00
+E426 DD CB 03 7E 4 470 bit     7, (ix+3)                   ; Precode (index or extended)?
+E42A 28 0A       4 471 jr      z, GotPrCode                ; No, so skip
+E42C 3E CB       4 472 ld      a, $CB                      ; Default precode for comparison = 0xCB
+E42E DD CB 03 76 4 473 bit     6, (ix+3)                   ; Precode = 0xED?
+E432 28 02       4 474 jr      z, GotPrCode                ; No, so skip
+E434 3E ED       4 475 ld      a, $ED                      ; Yes, so precode for comparison = 0xED
+E436             4 476 GotPrCode:
+E436 BB          4 477 cp      e                           ; Compare table precode with instruction
+E437 28 09       4 478 jr      z, Found                    ; Yes, so this is the correct table
+E439             4 479 NotFound:
+E439 78          4 480 ld      a, b                        ; Preserve offset to primary opcode
+E43A 01 05 00    4 481 ld      bc, 5                       ; Point to next table entry
+E43D DD 09       4 482 add     ix, bc
+E43F 47          4 483 ld      b, a                        ; Restore offset to primary opcode
+E440 18 D5       4 484 jr      Table
+E442             4 486 ; We now have the correct instruction table entry (pointer to by IX)
+E442             4 487 ; BASIC: (p = iPrecode(n)) And (i And iMask(n)) = (iValue(n) And iMask(n))
+E442             4 488 Found:
+E442 DD 7E 02    4 489 ld      a, (ix+2)                   ; Get operation string number
+E445 32 54 01    4 490 Realloc_56          ld      (iDisOpStr-START+1), a      ; Store operation string number
+E448 CD 26 01    4 491 Realloc_57          call    DisWrString-START           ; Write operation string
+E44B 3E 20       4 493 ld      a, ' '                      ; Write space
+E44D CD 13 01    4 494 Realloc_58          call    StrWrChar-START
+E450             4 496 ; BASIC: Operand sString(iOperand1(n)), t
+E450 DD 7E 03    4 497 ld      a, (ix+3)                   ; Get operand #1 string number
+E453 4A          4 498 ld      c, d                        ; Get primary opcode value
+E454 CD 88 01    4 499 Realloc_59          call    DisWrOperand-START
+E457             4 501 ; BASIC: Operand sString(iOperand2(n)), t
+E457 DD 7E 04    4 502 ld      a, (ix+4)                   ; Get operand #2 string number
+E45A 3D          4 503 dec     a                           ; Is it 1? (null string)
+E45B 28 0C       4 504 jr      z, NoOp2                    ; Yes, so skip this operand
+E45D 3E 2C       4 506 ld      a, ','                      ; Get comma character
+E45F CD 13 01    4 507 Realloc_60          call    StrWrChar-START             ; Write comma to string
+E462 DD 7E 04    4 509 ld      a, (ix+4)                   ; Get operand #2 string number
+E465 4A          4 510 ld      c, d                        ; Get primary opcode value
+E466 CD 88 01    4 511 Realloc_61          call    DisWrOperand-START
+E469             4 512 NoOp2:
+E469             4 513 ; Undocumented DD/FD CB d xx also copy the result to a register:
+E469             4 514 ;  show it as ",r" unless it is BIT or the register field is (HL)
+E469 7B          4 515 ld      a, e                        ; Get prefix for extended instructions
+E46A FE CB       4 516 cp      $CB                         ; CB instruction?
+E46C 20 2B       4 517 jr      nz, NoRegCopy               ; No, so skip
+E46E 78          4 518 ld      a, b                        ; Get offset into instruction
+E46F FE 03       4 519 cp      3                           ; Indexed (DD/FD CB d xx)?
+E471 20 26       4 520 jr      nz, NoRegCopy               ; No, so skip
+E473 FD 7E 03    4 521 ld      a, (iy+3)                   ; Get real opcode
+E476 4F          4 522 ld      c, a                        ; Keep a copy
+E477 E6 C0       4 523 and     %11000000                   ; Isolate instruction group
+E479 FE 40       4 524 cp      %01000000                   ; BIT instruction?
+E47B 28 1C       4 525 jr      z, NoRegCopy                ; Yes, no register copy
+E47D 79          4 526 ld      a, c                        ; Get real opcode again
+E47E E6 07       4 527 and     %00000111                   ; Isolate register field
+E480 FE 06       4 528 cp      6                           ; Is it (HL)?
+E482 28 15       4 529 jr      z, NoRegCopy                ; Yes, documented instruction
+E484 4F          4 530 ld      c, a                        ; C = offset into register string
+E485 3E 2C       4 531 ld      a, ','                      ; Write comma
+E487 CD 13 01    4 532 Realloc_62          call    StrWrChar-START
+E48A 3E 0E       4 533 ld      a, kDisRegs                 ; String 'BCDEHL-A'
+E48C CD B3 03    4 534 Realloc_63          call    FindStringInList-START      ; HL = start of string
+E48F 79          4 535 ld      a, c                        ; Add register offset
+E490 85          4 536 add     a, l
+E491 6F          4 537 ld      l, a
+E492 30 01       4 538 jr      nc, RegNoOver               ; Skip if no overflow
+E494 24          4 539 inc     h                           ; Overflow so increment hi byte
+E495             4 540 RegNoOver:
+E495 7E          4 541 ld      a, (hl)                     ; Get register character
+E496 CD 1E 01    4 542 Realloc_64          call    DisWrChar-START             ; Write it (bit 7 masked off)
+E499             4 543 NoRegCopy:
+E499             4 544 ; Finish building mnemonic string
+E499 3E 0D       4 545 ld      a, CHR_ENTER
+E49B CD 13 01    4 546 Realloc_65          call    StrWrChar-START
+E49E 78          4 548 ld      a, b                        ; Get offset into instruction
+E49F 3C          4 549 inc     a                           ; Increment to give instruction length
+E4A0 FD E1       4 551 pop     iy                          ; Restore system variables pointer
+E4A2 FB          4 552 ei                                  ; Enable interrupts
+E4A3 C9          4 553 ret
+E4A4             4 556 ; Disassembler: Get instruction opcode
+E4A4             4 557 ;   On entry: A = Offset from start of instruction
+E4A4             4 558 ;             IY = Start of instruction
+E4A4             4 559 ;   On exit:  A = Opcode
+E4A4             4 560 ;             BC DE HL IX IY I AF' BC' DE' HL' preserved
+E4A4             4 561 DisGetOpcode:
+E4A4 C5          4 562 push    bc                          ; Store registers
+E4A5 FD E5       4 563 push    iy
+E4A7 4F          4 564 ld      c, a                        ; Offset from start of instruction
+E4A8 06 00       4 565 ld      b, 0                        ; Clear hi byte ready for addition
+E4AA FD 09       4 566 add     iy, bc                      ; Calculate location of opcode
+E4AC FD 7E 00    4 567 ld      a, (iy+0)                   ; Get opcode from memory
+E4AF FD E1       4 568 pop     iy                          ; Restore registers
+E4B1 C1          4 569 pop     bc
+E4B2 C9          4 570 ret
+E4B3             4 572 ; Disassembler: How it works...
+E4B3             4 573 ; Solution is to use data table to define functions for each operand (see below)
+E4B3             4 574 ; Decoding table: where the table entry is determined by the operand string number
+E4B3             4 575 ; String numbers 1 to 13:
+E4B3             4 576 ;   If bracket flagged print "("
+E4B3             4 577 ;   If immediate byte flagged print hex byte at PC+Offset+1, Offset += 1
+E4B3             4 578 ;   If immediate word flagged print word byte at PC+Offset+1 and PC+Offset+2, Offset += 2
+E4B3             4 579 ;   If bracket flagged print ")"
+E4B3             4 580 ;   If substitution string specified: (non-zero value)
+E4B3             4 581 ;     n = opcode and SubsMask
+E4B3             4 582 ;     n = n >> x, where x is the number of right shifts of the mask til bit 0 is a 1
+E4B3             4 583 ;     If subsLen is 2 then n = n << 1
+E4B3             4 584 ;     c =  character at (start of Substitution String + n + 0)
+E4B3             4 585 ;     if = "-" then print "(HL)" else print character c
+E4B3             4 586 ;     If SubsLen = 2 then
+E4B3             4 587 ;       print character at (start of Substitution String + n + 1)
+E4B3             4 588 ;     Endif
+E4B3             4 589 ;   End if
 
 ; File #5: C:\Users\Antonio\source\repos\disASM\Z80CodeFiles\Utilities.z80asm
 
-E4B7             5 1 ; **********************************************************************************************************************
-E4B7             5 2 ; **  Utility functions                                                                         by Stephen C Cousins  **
-E4B7             5 3 ; **********************************************************************************************************************
-E4B7             5 6 ; Utility: Find start of specified string in bit 7 delimited list
-E4B7             5 7 ;   On entry: A = String number
-E4B7             5 8 ;   On exit:  HL = Start of string
-E4B7             5 9 ;             BC DE IX IY I AF' BC' DE' HL' preserved
-E4B7             5 10 ; Find string A in bit 7 delimited string list
-E4B7             5 11 FindStringInList:
-E4B7 C5          5 12 push    bc
-E4B8 21 C5 03    5 14 Realloc_66          ld      hl, DisString-START         ; Start of string list
-E4BB 47          5 15 ld      b, a                        ; Get string number
-E4BC             5 16 NextChar:
-E4BC CB 7E       5 17 bit     7, (hl)                     ; End of string?
-E4BE 23          5 18 inc     hl                          ; Point to next character
-E4BF 28 FB       5 19 jr      z, NextChar                 ; No, so go get next character
-E4C1 10 F9       5 20 djnz    NextChar                    ; Loop back if not the right string
-E4C3 C1          5 22 pop     bc
-E4C4 C9          5 23 ret
+E4B3             5 1 ; **********************************************************************************************************************
+E4B3             5 2 ; **  Utility functions                                                                         by Stephen C Cousins  **
+E4B3             5 3 ; **********************************************************************************************************************
+E4B3             5 6 ; Utility: Find start of specified string in bit 7 delimited list
+E4B3             5 7 ;   On entry: A = String number
+E4B3             5 8 ;   On exit:  HL = Start of string
+E4B3             5 9 ;             BC DE IX IY I AF' BC' DE' HL' preserved
+E4B3             5 10 ; Find string A in bit 7 delimited string list
+E4B3             5 11 FindStringInList:
+E4B3 C5          5 12 push    bc
+E4B4 21 C1 03    5 14 Realloc_66          ld      hl, DisString-START         ; Start of string list
+E4B7 47          5 15 ld      b, a                        ; Get string number
+E4B8             5 16 NextChar:
+E4B8 CB 7E       5 17 bit     7, (hl)                     ; End of string?
+E4BA 23          5 18 inc     hl                          ; Point to next character
+E4BB 28 FB       5 19 jr      z, NextChar                 ; No, so go get next character
+E4BD 10 F9       5 20 djnz    NextChar                    ; Loop back if not the right string
+E4BF C1          5 22 pop     bc
+E4C0 C9          5 23 ret
 
 ; File #6: C:\Users\Antonio\source\repos\disASM\Z80CodeFiles\DisData.z80asm
 
-E4C5             6 1 ; **********************************************************************************************************************
-E4C5             6 2 ; **  Disassembler data                                                                         by Stephen C Cousins  **
-E4C5             6 3 ; **********************************************************************************************************************
-E4C5             6 6 ; Disassembler string table: (DisString)
-E4C5             6 7 ; This contains many string which are not null terminated and have no length 
-E4C5             6 8 ; value. Instead they are tightly packed with the end of each string 
-E4C5             6 9 ; indicated by the last character having bit 7 set.
-E4C5             6 10 DisString:
-E4C5 80          6 11 DEFB    $80                         ; String $00 (empty): FindStringInList counts
-E4C6             6 12 ;  end markers, so string N follows N of them
-E4C6 80          6 13 DEFC    "\0"                        ; String $01 = (empty)
-E4C7             6 14 ; Strings $02 to $0D are operand types: DisWrOperand builds them from
-E4C7             6 15 ; DisOperandTable and never prints them, so they are empty strings ($80)
-E4C7             6 16 ; that only keep the numbering. In SCM they hold the operand names because
-E4C7             6 17 ; its in-line assembler searches this list and reads $80 as end of list.
-E4C7 80          6 18 DEFB    $80                         ; String $02 = n (operand type, never printed)
-E4C8 80          6 19 DEFB    $80                         ; String $03 = (n) (operand type, never printed)
-E4C9 80          6 20 DEFB    $80                         ; String $04 = nn (operand type, never printed)
-E4CA 80          6 21 DEFB    $80                         ; String $05 = (nn) (operand type, never printed)
-E4CB 80          6 22 DEFB    $80                         ; String $06 = r (operand type, never printed)
-E4CC 80          6 23 DEFB    $80                         ; String $07 = r2 (operand type, never printed)
-E4CD 80          6 24 DEFB    $80                         ; String $08 = dd (operand type, never printed)
-E4CE 80          6 25 DEFB    $80                         ; String $09 = qq (operand type, never printed)
-E4CF 80          6 26 DEFB    $80                         ; String $0A = c (operand type, never printed)
-E4D0 80          6 27 DEFB    $80                         ; String $0B = cc (operand type, never printed)
-E4D1 80          6 28 DEFB    $80                         ; String $0C = t (operand type, never printed)
-E4D2 80          6 29 DEFB    $80                         ; String $0D = b (operand type, never printed)
-E4D3 42 43 44 45 6 30 DEFC    "BCDEHL-A"                  ; String $0E = BCDEHL-A
-E4D7 48 4C 2D C1 6 30 
-E4DB 42 43 44 45 6 31 DEFC    "BCDE**SP"                  ; String $0F = BCDE**SP
-E4DF 2A 2A 53 D0 6 31 
-E4E3 42 43 44 45 6 32 DEFC    "BCDE**AF"                  ; String $10 = BCDE**AF
-E4E7 2A 2A 41 C6 6 32 
-E4EB 4E 5A 5A 2E 6 33 DEFC    "NZZ.NCC."                  ; String $11 = NZZ.NCC.
-E4EF 4E 43 43 AE 6 33 
-E4F3 4E 5A 5A 2E 6 34 DEFC    "NZZ.NCC.POPEP.M."          ; String $12 = NZZ.NCC.POPEP.M.
-E4F7 4E 43 43 2E 6 34 
-E4FB 50 4F 50 45 6 34 
-E4FF 50 2E 4D AE 6 34 
-E503 30 30 30 38 6 35 DEFC    "0008101820283038"          ; String $13 = 0008101820283038
-E507 31 30 31 38 6 35 
-E50B 32 30 32 38 6 35 
-E50F 33 30 33 B8 6 35 
-E513 30 31 32 33 6 36 DEFC    "01234567"                  ; String $14 = 01234567
-E517 34 35 36 B7 6 36 
-E51B 28 48 4C A9 6 37 DEFC    "(HL)"                      ; String $15 = (HL)
-E51F 28 49 58 AB 6 38 DEFC    "(IX+"                      ; String $16 = (IX+
-E523 28 49 59 AB 6 39 DEFC    "(IY+"                      ; String $17 = (IY+
-E527 48 CC       6 40 DEFC    "HL"                        ; String $18 = HL
-E529 49 D8       6 41 DEFC    "IX"                        ; String $19 = IX
-E52B 49 D9       6 42 DEFC    "IY"                        ; String $1A = IY
-E52D 4A D2       6 43 DEFC    "JR"                        ; String $1B = JR
-E52F 44 4A 4E DA 6 44 DEFC    "DJNZ"                      ; String $1C = DJNZ
-E533 52 53 D4    6 45 DEFC    "RST"                       ; String $1D = RST
-E536 4A D0       6 46 DEFC    "JP"                        ; String $1E = JP
-E538 43 41 4C CC 6 47 DEFC    "CALL"                      ; String $1F = CALL
-E53C 52 45 D4    6 48 DEFC    "RET"                       ; String $20 = RET
-E53F 52 45 54 C9 6 49 DEFC    "RETI"                      ; String $21 = RETI
-E543 52 45 54 CE 6 50 DEFC    "RETN"                      ; String $22 = RETN
-E547 C1          6 51 DEFC    "A"                         ; String $23 = A
-E548 28 53 50 A9 6 52 DEFC    "(SP)"                      ; String $24 = (SP)
-E54C 41 C6       6 53 DEFC    "AF"                        ; String $25 = AF
-E54E 44 C5       6 54 DEFC    "DE"                        ; String $26 = DE
-E550 B0          6 55 DEFC    "0"                         ; String $27 = 0
-E551 B1          6 56 DEFC    "1"                         ; String $28 = 1
-E552 B2          6 57 DEFC    "2"                         ; String $29 = 2
-E553 28 42 43 A9 6 58 DEFC    "(BC)"                      ; String $2A = (BC)
-E557 28 44 45 A9 6 59 DEFC    "(DE)"                      ; String $2B = (DE)
-E55B 53 D0       6 60 DEFC    "SP"                        ; String $2C = SP
-E55D C9          6 61 DEFC    "I"                         ; String $2D = I
-E55E D2          6 62 DEFC    "R"                         ; String $2E = R
-E55F 28 43 A9    6 63 DEFC    "(C)"                       ; String $2F = (C)
-E562 41 46 A7    6 64 DEFC    "AF'"                       ; String $30 = AF'
-E565 41 44 C3    6 65 DEFC    "ADC"                       ; String $31 = ADC
-E568 41 44 C4    6 66 DEFC    "ADD"                       ; String $32 = ADD
-E56B 41 4E C4    6 67 DEFC    "AND"                       ; String $33 = AND
-E56E 42 49 D4    6 68 DEFC    "BIT"                       ; String $34 = BIT
-E571 43 43 C6    6 69 DEFC    "CCF"                       ; String $35 = CCF
-E574 43 D0       6 70 DEFC    "CP"                        ; String $36 = CP
-E576 43 50 C4    6 71 DEFC    "CPD"                       ; String $37 = CPD
-E579 43 50 44 D2 6 72 DEFC    "CPDR"                      ; String $38 = CPDR
-E57D 43 50 C9    6 73 DEFC    "CPI"                       ; String $39 = CPI
-E580 43 50 49 D2 6 74 DEFC    "CPIR"                      ; String $3A = CPIR
-E584 43 50 CC    6 75 DEFC    "CPL"                       ; String $3B = CPL
-E587 44 41 C1    6 76 DEFC    "DAA"                       ; String $3C = DAA
-E58A 44 45 C3    6 77 DEFC    "DEC"                       ; String $3D = DEC
-E58D 44 C9       6 78 DEFC    "DI"                        ; String $3E = DI
-E58F 45 C9       6 79 DEFC    "EI"                        ; String $3F = EI
-E591 45 D8       6 80 DEFC    "EX"                        ; String $40 = EX
-E593 45 58 D8    6 81 DEFC    "EXX"                       ; String $41 = EXX
-E596 48 41 4C D4 6 82 DEFC    "HALT"                      ; String $42 = HALT
-E59A 49 CD       6 83 DEFC    "IM"                        ; String $43 = IM
-E59C 49 CE       6 84 DEFC    "IN"                        ; String $44 = IN
-E59E 49 4E C3    6 85 DEFC    "INC"                       ; String $45 = INC
-E5A1 49 4E C4    6 86 DEFC    "IND"                       ; String $46 = IND
-E5A4 49 4E 44 D2 6 87 DEFC    "INDR"                      ; String $47 = INDR
-E5A8 49 4E C9    6 88 DEFC    "INI"                       ; String $48 = INI
-E5AB 49 4E 49 D2 6 89 DEFC    "INIR"                      ; String $49 = INIR
-E5AF 4C C4       6 90 DEFC    "LD"                        ; String $4A = LD
-E5B1 4C 44 C4    6 91 DEFC    "LDD"                       ; String $4B = LDD
-E5B4 4C 44 44 D2 6 92 DEFC    "LDDR"                      ; String $4C = LDDR
-E5B8 4C 44 C9    6 93 DEFC    "LDI"                       ; String $4D = LDI
-E5BB 4C 44 49 D2 6 94 DEFC    "LDIR"                      ; String $4E = LDIR
-E5BF 4E 45 C7    6 95 DEFC    "NEG"                       ; String $4F = NEG
-E5C2 4E 4F D0    6 96 DEFC    "NOP"                       ; String $50 = NOP
-E5C5 4F D2       6 97 DEFC    "OR"                        ; String $51 = OR
-E5C7 4F 54 44 D2 6 98 DEFC    "OTDR"                      ; String $52 = OTDR
-E5CB 4F 54 49 D2 6 99 DEFC    "OTIR"                      ; String $53 = OTIR
-E5CF 4F 55 D4    6 100 DEFC    "OUT"                       ; String $54 = OUT
-E5D2 4F 55 54 C4 6 101 DEFC    "OUTD"                      ; String $55 = OUTD
-E5D6 4F 55 54 C9 6 102 DEFC    "OUTI"                      ; String $56 = OUTI
-E5DA 50 4F D0    6 103 DEFC    "POP"                       ; String $57 = POP
-E5DD 50 55 53 C8 6 104 DEFC    "PUSH"                      ; String $58 = PUSH
-E5E1 52 45 D3    6 105 DEFC    "RES"                       ; String $59 = RES
-E5E4 52 CC       6 106 DEFC    "RL"                        ; String $5A = RL
-E5E6 52 4C C1    6 107 DEFC    "RLA"                       ; String $5B = RLA
-E5E9 52 4C C3    6 108 DEFC    "RLC"                       ; String $5C = RLC
-E5EC 52 4C 43 C1 6 109 DEFC    "RLCA"                      ; String $5D = RLCA
-E5F0 52 4C C4    6 110 DEFC    "RLD"                       ; String $5E = RLD
-E5F3 52 D2       6 111 DEFC    "RR"                        ; String $5F = RR
-E5F5 52 52 C1    6 112 DEFC    "RRA"                       ; String $60 = RRA
-E5F8 52 52 C3    6 113 DEFC    "RRC"                       ; String $61 = RRC
-E5FB 52 52 43 C1 6 114 DEFC    "RRCA"                      ; String $62 = RRCA
-E5FF 52 52 C4    6 115 DEFC    "RRD"                       ; String $63 = RRD
-E602 53 42 C3    6 116 DEFC    "SBC"                       ; String $64 = SBC
-E605 53 43 C6    6 117 DEFC    "SCF"                       ; String $65 = SCF
-E608 53 45 D4    6 118 DEFC    "SET"                       ; String $66 = SET
-E60B 53 4C C1    6 119 DEFC    "SLA"                       ; String $67 = SLA
-E60E 53 4C CC    6 120 DEFC    "SLL"                       ; String $68 = SLL
-E611 53 52 C1    6 121 DEFC    "SRA"                       ; String $69 = SRA
-E614 53 52 CC    6 122 DEFC    "SRL"                       ; String $6A = SRL
-E617 53 55 C2    6 123 DEFC    "SUB"                       ; String $6B = SUB
-E61A 58 4F D2    6 124 DEFC    "XOR"                       ; String $6C = XOR
-E61D 3F 3F 3F BF 6 125 DEFC    "????"                      ; String $6D = ????
-E621 C8          6 126 DEFC    "H"                         ; String $6E = H
-E622 49 58 C8    6 127 DEFC    "IXH"                       ; String $6F = IXH
-E625 49 59 C8    6 128 DEFC    "IYH"                       ; String $70 = IYH
-E628 CC          6 129 DEFC    "L"                         ; String $71 = L
-E629 49 58 CC    6 130 DEFC    "IXL"                       ; String $72 = IXL
-E62C 49 59 CC    6 131 DEFC    "IYL"                       ; String $73 = IYL
-E62F 44 45 46 42 6 132 DEFC    "DEFB $"                    ; String $74 = DEFB $
-E633 20 A4       6 132 
-E635 2C A4       6 133 DEFC    ",$"                        ; String $75 = ,$
-E637             6 136 ; Instruction table: (DisInst)
-E637             6 137 ; The instruction table definition of the processor's instruction set.
-E637             6 138 ; Each instruction is described by 5 bytes:
-E637             6 139 ;    Byte 0:  Opcode value
-E637             6 140 ;    Byte 1:  Opcode mask
-E637             6 141 ;    Byte 2:  Operation string number
-E637             6 142 ;    Byte 3:  Operand #1 string number, plus bits 6-7 define precode
-E637             6 143 ;    Byte 4:  Operand #2 string number
-E637             6 144 ; The precode values code in bits 6-7 are:
-E637             6 145 ;    00xx xxxx = No precode
-E637             6 146 ;    10xx xxxx = Precode 0xCB
-E637             6 147 ;    11xx xxxx = Precode 0xED
-E637             6 148 ; Precodes are used by the processor's extended instructions
-E637             6 149 DisInst:
-E637 88 F8 31 23 6 150 DEFB    $88, $F8, $31, $23, $07     ; Opcode: $88 - ADC  A   ,r2
-E63B 07          6 150 
-E63C CE FF 31 23 6 151 DEFB    $CE, $FF, $31, $23, $02     ; Opcode: $CE - ADC  A   ,n
-E640 02          6 151 
-E641 4A CF 31 D8 6 152 DEFB    $4A, $CF, $31, $D8, $08     ; Opcode: $4A - ADC  HL  ,dd
-E645 08          6 152 
-E646 80 F8 32 23 6 153 DEFB    $80, $F8, $32, $23, $07     ; Opcode: $80 - ADD  A   ,r2
-E64A 07          6 153 
-E64B C6 FF 32 23 6 154 DEFB    $C6, $FF, $32, $23, $02     ; Opcode: $C6 - ADD  A   ,n
-E64F 02          6 154 
-E650 09 CF 32 18 6 155 DEFB    $09, $CF, $32, $18, $08     ; Opcode: $09 - ADD  HL  ,dd
-E654 08          6 155 
-E655 A0 F8 33 07 6 156 DEFB    $A0, $F8, $33, $07, $01     ; Opcode: $A0 - AND  r2  ,
-E659 01          6 156 
-E65A E6 FF 33 02 6 157 DEFB    $E6, $FF, $33, $02, $01     ; Opcode: $E6 - AND  n   ,
-E65E 01          6 157 
-E65F 40 C0 34 8D 6 158 DEFB    $40, $C0, $34, $8D, $07     ; Opcode: $40 - BIT  b   ,r2
-E663 07          6 158 
-E664 C4 C7 1F 0B 6 159 DEFB    $C4, $C7, $1F, $0B, $04     ; Opcode: $C4 - CALL cc  ,nn
-E668 04          6 159 
-E669 CD FF 1F 04 6 160 DEFB    $CD, $FF, $1F, $04, $01     ; Opcode: $CD - CALL nn  ,
-E66D 01          6 160 
-E66E 3F FF 35 01 6 161 DEFB    $3F, $FF, $35, $01, $01     ; Opcode: $3F - CCF      ,
-E672 01          6 161 
-E673 B8 F8 36 07 6 162 DEFB    $B8, $F8, $36, $07, $01     ; Opcode: $B8 - CP   r2  ,
-E677 01          6 162 
-E678 FE FF 36 02 6 163 DEFB    $FE, $FF, $36, $02, $01     ; Opcode: $FE - CP   n   ,
-E67C 01          6 163 
-E67D A9 FF 37 C1 6 164 DEFB    $A9, $FF, $37, $C1, $01     ; Opcode: $A9 - CPD      ,
-E681 01          6 164 
-E682 B9 FF 38 C1 6 165 DEFB    $B9, $FF, $38, $C1, $01     ; Opcode: $B9 - CPDR     ,
-E686 01          6 165 
-E687 A1 FF 39 C1 6 166 DEFB    $A1, $FF, $39, $C1, $01     ; Opcode: $A1 - CPI      ,
-E68B 01          6 166 
-E68C B1 FF 3A C1 6 167 DEFB    $B1, $FF, $3A, $C1, $01     ; Opcode: $B1 - CPIR     ,
-E690 01          6 167 
-E691 2F FF 3B 01 6 168 DEFB    $2F, $FF, $3B, $01, $01     ; Opcode: $2F - CPL      ,
-E695 01          6 168 
-E696 27 FF 3C 01 6 169 DEFB    $27, $FF, $3C, $01, $01     ; Opcode: $27 - DAA      ,
-E69A 01          6 169 
-E69B 0B CF 3D 08 6 170 DEFB    $0B, $CF, $3D, $08, $01     ; Opcode: $0B - DEC  dd  ,
-E69F 01          6 170 
-E6A0 05 C7 3D 06 6 171 DEFB    $05, $C7, $3D, $06, $01     ; Opcode: $05 - DEC  r   ,
-E6A4 01          6 171 
-E6A5 F3 FF 3E 01 6 172 DEFB    $F3, $FF, $3E, $01, $01     ; Opcode: $F3 - DI       ,
-E6A9 01          6 172 
-E6AA 10 FF 1C 02 6 173 DEFB    $10, $FF, $1C, $02, $01     ; Opcode: $10 - DJNZ n   ,
-E6AE 01          6 173 
-E6AF FB FF 3F 01 6 174 DEFB    $FB, $FF, $3F, $01, $01     ; Opcode: $FB - EI       ,
-E6B3 01          6 174 
-E6B4 E3 FF 40 24 6 175 DEFB    $E3, $FF, $40, $24, $18     ; Opcode: $E3 - EX   (SP),HL
-E6B8 18          6 175 
-E6B9 08 FF 40 25 6 176 DEFB    $08, $FF, $40, $25, $30     ; Opcode: $08 - EX   AF  ,AF'
-E6BD 30          6 176 
-E6BE EB FF 40 26 6 177 DEFB    $EB, $FF, $40, $26, $18     ; Opcode: $EB - EX   DE  ,HL
-E6C2 18          6 177 
-E6C3 D9 FF 41 01 6 178 DEFB    $D9, $FF, $41, $01, $01     ; Opcode: $D9 - EXX      ,
-E6C7 01          6 178 
-E6C8 76 FF 42 01 6 179 DEFB    $76, $FF, $42, $01, $01     ; Opcode: $76 - HALT     ,
-E6CC 01          6 179 
-E6CD 46 FF 43 E7 6 180 DEFB    $46, $FF, $43, $E7, $01     ; Opcode: $46 - IM   0   ,
-E6D1 01          6 180 
-E6D2 56 FF 43 E8 6 181 DEFB    $56, $FF, $43, $E8, $01     ; Opcode: $56 - IM   1   ,
-E6D6 01          6 181 
-E6D7 5E FF 43 E9 6 182 DEFB    $5E, $FF, $43, $E9, $01     ; Opcode: $5E - IM   2   ,
-E6DB 01          6 182 
-E6DC 70 FF 44 EF 6 183 DEFB    $70, $FF, $44, $EF, $01     ; Opcode: $70 - IN   (C) ,
-E6E0 01          6 183 
-E6E1 40 C7 44 C6 6 184 DEFB    $40, $C7, $44, $C6, $2F     ; Opcode: $40 - IN   r   ,(C)
-E6E5 2F          6 184 
-E6E6 DB FF 44 23 6 185 DEFB    $DB, $FF, $44, $23, $03     ; Opcode: $DB - IN   A   ,(n)
-E6EA 03          6 185 
-E6EB 03 CF 45 08 6 186 DEFB    $03, $CF, $45, $08, $01     ; Opcode: $03 - INC  dd  ,
-E6EF 01          6 186 
-E6F0 04 C7 45 06 6 187 DEFB    $04, $C7, $45, $06, $01     ; Opcode: $04 - INC  r   ,
-E6F4 01          6 187 
-E6F5 AA FF 46 C1 6 188 DEFB    $AA, $FF, $46, $C1, $01     ; Opcode: $AA - IND      ,
-E6F9 01          6 188 
-E6FA BA FF 47 C1 6 189 DEFB    $BA, $FF, $47, $C1, $01     ; Opcode: $BA - INDR     ,
-E6FE 01          6 189 
-E6FF A2 FF 48 C1 6 190 DEFB    $A2, $FF, $48, $C1, $01     ; Opcode: $A2 - INI      ,
-E703 01          6 190 
-E704 B2 FF 49 C1 6 191 DEFB    $B2, $FF, $49, $C1, $01     ; Opcode: $B2 - INIR     ,
-E708 01          6 191 
-E709 E9 FF 1E 15 6 192 DEFB    $E9, $FF, $1E, $15, $01     ; Opcode: $E9 - JP   (HL),
-E70D 01          6 192 
-E70E C2 C7 1E 0B 6 193 DEFB    $C2, $C7, $1E, $0B, $04     ; Opcode: $C2 - JP   cc  ,nn
-E712 04          6 193 
-E713 C3 FF 1E 04 6 194 DEFB    $C3, $FF, $1E, $04, $01     ; Opcode: $C3 - JP   nn  ,
-E717 01          6 194 
-E718 20 E7 1B 0A 6 195 DEFB    $20, $E7, $1B, $0A, $02     ; Opcode: $20 - JR   c   ,n
-E71C 02          6 195 
-E71D 18 FF 1B 02 6 196 DEFB    $18, $FF, $1B, $02, $01     ; Opcode: $18 - JR   n   ,
-E721 01          6 196 
-E722 40 C0 4A 06 6 197 DEFB    $40, $C0, $4A, $06, $07     ; Opcode: $40 - LD   r   ,r2
-E726 07          6 197 
-E727 02 FF 4A 2A 6 198 DEFB    $02, $FF, $4A, $2A, $23     ; Opcode: $02 - LD   (BC),A
-E72B 23          6 198 
-E72C 12 FF 4A 2B 6 199 DEFB    $12, $FF, $4A, $2B, $23     ; Opcode: $12 - LD   (DE),A
-E730 23          6 199 
-E731 32 FF 4A 05 6 200 DEFB    $32, $FF, $4A, $05, $23     ; Opcode: $32 - LD   (nn),A
-E735 23          6 200 
-E736 22 FF 4A 05 6 201 DEFB    $22, $FF, $4A, $05, $18     ; Opcode: $22 - LD   (nn),HL
-E73A 18          6 201 
-E73B 43 CF 4A C5 6 202 DEFB    $43, $CF, $4A, $C5, $08     ; Opcode: $43 - LD   (nn),dd
-E73F 08          6 202 
-E740 0A FF 4A 23 6 203 DEFB    $0A, $FF, $4A, $23, $2A     ; Opcode: $0A - LD   A   ,(BC)
-E744 2A          6 203 
-E745 1A FF 4A 23 6 204 DEFB    $1A, $FF, $4A, $23, $2B     ; Opcode: $1A - LD   A   ,(DE)
-E749 2B          6 204 
-E74A 3A FF 4A 23 6 205 DEFB    $3A, $FF, $4A, $23, $05     ; Opcode: $3A - LD   A   ,(nn)
-E74E 05          6 205 
-E74F 2A FF 4A 18 6 206 DEFB    $2A, $FF, $4A, $18, $05     ; Opcode: $2A - LD   HL  ,(nn)
-E753 05          6 206 
-E754 F9 FF 4A 2C 6 207 DEFB    $F9, $FF, $4A, $2C, $18     ; Opcode: $F9 - LD   SP  ,HL
-E758 18          6 207 
-E759 01 CF 4A 08 6 208 DEFB    $01, $CF, $4A, $08, $04     ; Opcode: $01 - LD   dd  ,nn
-E75D 04          6 208 
-E75E 4B CF 4A C8 6 209 DEFB    $4B, $CF, $4A, $C8, $05     ; Opcode: $4B - LD   dd  ,(nn)
-E762 05          6 209 
-E763 57 FF 4A E3 6 210 DEFB    $57, $FF, $4A, $E3, $2D     ; Opcode: $57 - LD   A   ,I
-E767 2D          6 210 
-E768 5F FF 4A E3 6 211 DEFB    $5F, $FF, $4A, $E3, $2E     ; Opcode: $5F - LD   A   ,R
-E76C 2E          6 211 
-E76D 47 FF 4A ED 6 212 DEFB    $47, $FF, $4A, $ED, $23     ; Opcode: $47 - LD   I   ,A
-E771 23          6 212 
-E772 4F FF 4A EE 6 213 DEFB    $4F, $FF, $4A, $EE, $23     ; Opcode: $4F - LD   R   ,A
-E776 23          6 213 
-E777 06 C7 4A 06 6 214 DEFB    $06, $C7, $4A, $06, $02     ; Opcode: $06 - LD   r   ,n
-E77B 02          6 214 
-E77C A8 FF 4B C1 6 215 DEFB    $A8, $FF, $4B, $C1, $01     ; Opcode: $A8 - LDD      ,
-E780 01          6 215 
-E781 B8 FF 4C C1 6 216 DEFB    $B8, $FF, $4C, $C1, $01     ; Opcode: $B8 - LDDR     ,
-E785 01          6 216 
-E786 A0 FF 4D C1 6 217 DEFB    $A0, $FF, $4D, $C1, $01     ; Opcode: $A0 - LDI      ,
-E78A 01          6 217 
-E78B B0 FF 4E C1 6 218 DEFB    $B0, $FF, $4E, $C1, $01     ; Opcode: $B0 - LDIR     ,
-E78F 01          6 218 
-E790 44 FF 4F C1 6 219 DEFB    $44, $FF, $4F, $C1, $01     ; Opcode: $44 - NEG      ,
-E794 01          6 219 
-E795 00 FF 50 01 6 220 DEFB    $00, $FF, $50, $01, $01     ; Opcode: $00 - NOP      ,
-E799 01          6 220 
-E79A B0 F8 51 07 6 221 DEFB    $B0, $F8, $51, $07, $01     ; Opcode: $B0 - OR   r2  ,
-E79E 01          6 221 
-E79F F6 FF 51 02 6 222 DEFB    $F6, $FF, $51, $02, $01     ; Opcode: $F6 - OR   n   ,
-E7A3 01          6 222 
-E7A4 BB FF 52 C1 6 223 DEFB    $BB, $FF, $52, $C1, $01     ; Opcode: $BB - OTDR     ,
-E7A8 01          6 223 
-E7A9 B3 FF 53 C1 6 224 DEFB    $B3, $FF, $53, $C1, $01     ; Opcode: $B3 - OTIR     ,
-E7AD 01          6 224 
-E7AE 71 FF 54 EF 6 225 DEFB    $71, $FF, $54, $EF, $27     ; Opcode: $71 - OUT  (C) ,0
-E7B2 27          6 225 
-E7B3 41 C7 54 EF 6 226 DEFB    $41, $C7, $54, $EF, $06     ; Opcode: $41 - OUT  (C) ,r
-E7B7 06          6 226 
-E7B8 D3 FF 54 03 6 227 DEFB    $D3, $FF, $54, $03, $23     ; Opcode: $D3 - OUT  (n) ,A
-E7BC 23          6 227 
-E7BD AB FF 55 C1 6 228 DEFB    $AB, $FF, $55, $C1, $01     ; Opcode: $AB - OUTD     ,
-E7C1 01          6 228 
-E7C2 A3 FF 56 C1 6 229 DEFB    $A3, $FF, $56, $C1, $01     ; Opcode: $A3 - OUTI     ,
-E7C6 01          6 229 
-E7C7 C1 CF 57 09 6 230 DEFB    $C1, $CF, $57, $09, $01     ; Opcode: $C1 - POP  qq  ,
-E7CB 01          6 230 
-E7CC C5 CF 58 09 6 231 DEFB    $C5, $CF, $58, $09, $01     ; Opcode: $C5 - PUSH qq  ,
-E7D0 01          6 231 
-E7D1 80 C0 59 8D 6 232 DEFB    $80, $C0, $59, $8D, $07     ; Opcode: $80 - RES  b   ,r2
-E7D5 07          6 232 
-E7D6 C9 FF 20 01 6 233 DEFB    $C9, $FF, $20, $01, $01     ; Opcode: $C9 - RET      ,
-E7DA 01          6 233 
-E7DB C0 C7 20 0B 6 234 DEFB    $C0, $C7, $20, $0B, $01     ; Opcode: $C0 - RET  cc  ,
-E7DF 01          6 234 
-E7E0 4D FF 21 C1 6 235 DEFB    $4D, $FF, $21, $C1, $01     ; Opcode: $4D - RETI     ,
-E7E4 01          6 235 
-E7E5 45 FF 22 C1 6 236 DEFB    $45, $FF, $22, $C1, $01     ; Opcode: $45 - RETN     ,
-E7E9 01          6 236 
-E7EA 10 F8 5A 87 6 237 DEFB    $10, $F8, $5A, $87, $01     ; Opcode: $10 - RL   r2  ,
-E7EE 01          6 237 
-E7EF 17 FF 5B 01 6 238 DEFB    $17, $FF, $5B, $01, $01     ; Opcode: $17 - RLA      ,
-E7F3 01          6 238 
-E7F4 00 F8 5C 87 6 239 DEFB    $00, $F8, $5C, $87, $01     ; Opcode: $00 - RLC  r2  ,
-E7F8 01          6 239 
-E7F9 07 FF 5D 01 6 240 DEFB    $07, $FF, $5D, $01, $01     ; Opcode: $07 - RLCA     ,
-E7FD 01          6 240 
-E7FE 6F FF 5E C1 6 241 DEFB    $6F, $FF, $5E, $C1, $01     ; Opcode: $6F - RLD      ,
-E802 01          6 241 
-E803 18 F8 5F 87 6 242 DEFB    $18, $F8, $5F, $87, $01     ; Opcode: $18 - RR   r2  ,
-E807 01          6 242 
-E808 1F FF 60 01 6 243 DEFB    $1F, $FF, $60, $01, $01     ; Opcode: $1F - RRA      ,
-E80C 01          6 243 
-E80D 08 F8 61 87 6 244 DEFB    $08, $F8, $61, $87, $01     ; Opcode: $08 - RRC  r2  ,
-E811 01          6 244 
-E812 0F FF 62 01 6 245 DEFB    $0F, $FF, $62, $01, $01     ; Opcode: $0F - RRCA     ,
-E816 01          6 245 
-E817 67 FF 63 C1 6 246 DEFB    $67, $FF, $63, $C1, $01     ; Opcode: $67 - RRD      ,
-E81B 01          6 246 
-E81C C7 C7 1D 0C 6 247 DEFB    $C7, $C7, $1D, $0C, $01     ; Opcode: $C7 - RST  t   ,
-E820 01          6 247 
-E821 98 F8 64 23 6 248 DEFB    $98, $F8, $64, $23, $07     ; Opcode: $98 - SBC  A   ,r2
-E825 07          6 248 
-E826 DE FF 64 23 6 249 DEFB    $DE, $FF, $64, $23, $02     ; Opcode: $DE - SBC  A   ,n
-E82A 02          6 249 
-E82B 42 CF 64 D8 6 250 DEFB    $42, $CF, $64, $D8, $08     ; Opcode: $42 - SBC  HL  ,dd
-E82F 08          6 250 
-E830 37 FF 65 01 6 251 DEFB    $37, $FF, $65, $01, $01     ; Opcode: $37 - SCF      ,
-E834 01          6 251 
-E835 C0 C0 66 8D 6 252 DEFB    $C0, $C0, $66, $8D, $07     ; Opcode: $C0 - SET  b   ,r2
-E839 07          6 252 
-E83A 20 F8 67 87 6 253 DEFB    $20, $F8, $67, $87, $01     ; Opcode: $20 - SLA  r2  ,
-E83E 01          6 253 
-E83F 30 F8 68 87 6 254 DEFB    $30, $F8, $68, $87, $01     ; Opcode: $30 - SLL  r2  ,
-E843 01          6 254 
-E844 28 F8 69 87 6 255 DEFB    $28, $F8, $69, $87, $01     ; Opcode: $28 - SRA  r2  ,
-E848 01          6 255 
-E849 38 F8 6A 87 6 256 DEFB    $38, $F8, $6A, $87, $01     ; Opcode: $38 - SRL  r2  ,
-E84D 01          6 256 
-E84E 90 F8 6B 07 6 257 DEFB    $90, $F8, $6B, $07, $01     ; Opcode: $90 - SUB  r2  ,
-E852 01          6 257 
-E853 D6 FF 6B 02 6 258 DEFB    $D6, $FF, $6B, $02, $01     ; Opcode: $D6 - SUB  n   ,
-E857 01          6 258 
-E858 A8 F8 6C 07 6 259 DEFB    $A8, $F8, $6C, $07, $01     ; Opcode: $A8 - XOR  r2  ,
-E85C 01          6 259 
-E85D EE FF 6C 02 6 260 DEFB    $EE, $FF, $6C, $02, $01     ; Opcode: $EE - XOR  n   ,
-E861 01          6 260 
-E862 00 00 6D 01 6 261 DEFB    $00, $00, $6D, $01, $01     ; Opcode: $00 - ????     ,
-E866 01          6 261 
-E867 00 00 6D C1 6 262 DEFB    $00, $00, $6D, $C1, $01     ; Opcode: $00 - ????     ,
-E86B 01          6 262 
-E86C             6 265 ; Operand table:
-E86C             6 266 ;   Index into table is the operand string number 1 to 13)
-E86C             6 267 ;   Contents: Substitution string number, function bits BIILMM
-E86C             6 268 ;
-E86C             6 269 ; Op  String  Offset  Bracket  Immediate  Substitue     subsLen  subsMask  ->  BIILMM
-E86C             6 270 ;  1  =""     +0      No       No   (00)  No                n/a  n/a           000000
-E86C             6 271 ;  2  ="n"    +1      No       Byte (10)  No                n/a  n/a           010000
-E86C             6 272 ;  3  ="(n)"  +1      Yes      Byte (10)  No                n/a  n/a           110000
-E86C             6 273 ;  4  ="nn"   +2      No       Word (11)  No                n/a  n/a           011000
-E86C             6 274 ;  5  ="(nn)" +2      Yes      Word (11)  No                n/a  n/a           111000
-E86C             6 275 ;  6  ="r"    +0      No       No   (00)  "BCDEHL-A"          1  0x38 (11)     000011
-E86C             6 276 ;  7  ="r2"   +0      No       No   (00)  "BCDEHL-A"          1  0x07 (00)     000000
-E86C             6 277 ;  8  ="dd"   +0      No       No   (00)  "BCDEHLSP"          2  0x30 (10)     000110
-E86C             6 278 ;  9  ="qq"   +0      No       No   (00)  "BCDEHLAF"          2  0x30 (10)     000110
-E86C             6 279 ; 10  ="c"    +0      No       No   (00)  "NZZ NCC "          2  0x18 (01)     000101
-E86C             6 280 ; 11  ="cc"   +0      No       No   (00)  "NZZ NCC POPEP M "  2  0x38 (11)     000111
-E86C             6 281 ; 12  ="t"    +0      No       No   (00)  "0008101820283038"  2  0x38 (11)     000111
-E86C             6 282 ; 13  ="b"    +0      No       No   (00)  "01234567"          1  0x38 (11)     000011
-E86C             6 283 ; Each table entry is coded with the string number plus a byte containing BIILMM bits
-E86C             6 284 ; Length bit is hi for strings with two character substitutions
-E86C             6 285 DisOperandTable:
-E86C 00 00       6 286 DEFB    $00, $00                    ; 0b000000 ;Operand  1 = ""
-E86E 00 10       6 287 DEFB    $00, $10                    ; 0b010000 ;Operand  2 = "n"
-E870 00 30       6 288 DEFB    $00, $30                    ; 0b110000 ;Operand  3 = "(n)"
-E872 00 18       6 289 DEFB    $00, $18                    ; 0b011000 ;Operand  4 = "nn"
-E874 00 38       6 290 DEFB    $00, $38                    ; 0b111000 ;Operand  5 = "(nn)"
-E876 0E 03       6 291 DEFB    $0E, $03                    ; 0b000011 ;Operand  6 = "r"
-E878 0E 00       6 292 DEFB    $0E, $00                    ; 0b000000 ;Operand  7 = "r2"
-E87A 0F 06       6 293 DEFB    $0F, $06                    ; 0b000110 ;Operand  8 = "dd"
-E87C 10 06       6 294 DEFB    $10, $06                    ; 0b000110 ;Operand  9 = "qq"
-E87E 11 05       6 295 DEFB    $11, $05                    ; 0b000101 ;Operand 10 = "c"
-E880 12 07       6 296 DEFB    $12, $07                    ; 0b000111 ;Operand 11 = "cc"
-E882 13 07       6 297 DEFB    $13, $07                    ; 0b000111 ;Operand 12 = "t"
-E884 14 03       6 298 DEFB    $14, $03                    ; 0b000011 ;Operand 13 = "b"
-E886             6 301 ; Mask table
-E886             6 302 ; These are the masks used to separate token values such as register "BCDEHL-A"
-E886             6 303 ; The index into the table is coded in the two mask bits from the above table.
-E886             6 304 DisMaskTable:
-E886 07          6 305 DEFB    $07                         ; Mask type 0
-E887 18          6 306 DEFB    $18                         ; Mask type 1
-E888 30          6 307 DEFB    $30                         ; Mask type 2
-E889 38          6 308 DEFB    $38                         ; Mask type 3
-E88A             6 311 ; **********************************************************************************************************************
-E88A             6 312 ; **  Added by Antonio Luque for ZX Spectrum disASM                                                                   **
-E88A             6 313 ; **********************************************************************************************************************
-E88A             6 315 ; Strings
-E88A             6 316 StrLabels:
-E88A 66 72 6F 6D 6 317 DEFM    "from: $"
-E88E 3A 20 24    6 317 
-E891 20 20 74 6F 6 318 DEFM    "  to: $"
-E895 3A 20 24    6 318 
-E898             6 321 ; Relative reallocation addresses: one byte per entry, with the distance from
-E898             6 322 ; the previous one (the first entry is the offset from START), 0 = end.
-E898             6 323 ; ** Realloc_X tags are numbered in memory order (Reallocation.z80asm first,
-E898             6 324 ; then the files in the order they are included) and entries MUST follow
-E898             6 325 ; that order: a tag out of order gives a negative distance and breaks the
-E898             6 326 ; reallocation without any assembler error. Renumber when adding a tag. **
-E898             6 327 ; This space is reused for the string buffer (up to 34 bytes) and the
-E898             6 328 ; internal stack (up to 48 bytes), so it is padded to 100 bytes.
-E898             6 329 Realloc_Addrs:
-E898             6 330 kStrBuffer:
-E898 22          6 331 DEFB    Realloc_1-START+1           ; First: offset from START
-E899 03          6 332 DEFB    (Realloc_2+1)-(Realloc_1+1)
-E89A 03          6 333 DEFB    (Realloc_3+1)-(Realloc_2+1)
-E89B 08          6 334 DEFB    (Realloc_4+1)-(Realloc_3+1)
-E89C 04          6 335 DEFB    (Realloc_5+2)-(Realloc_4+1)
-E89D 05          6 336 DEFB    (Realloc_6+1)-(Realloc_5+2)
-E89E 03          6 337 DEFB    (Realloc_7+1)-(Realloc_6+1)
-E89F 27          6 338 DEFB    (Realloc_8+1)-(Realloc_7+1)
-E8A0 82          6 339 DEFB    (Realloc_9+1)-(Realloc_8+1)
-E8A1 05          6 340 DEFB    (Realloc_10+1)-(Realloc_9+1)
-E8A2 15          6 341 DEFB    (Realloc_11+1)-(Realloc_10+1)
-E8A3 09          6 342 DEFB    (Realloc_12+1)-(Realloc_11+1)
-E8A4 12          6 343 DEFB    (Realloc_13+1)-(Realloc_12+1)
-E8A5 2B          6 344 DEFB    (Realloc_14+1)-(Realloc_13+1)
-E8A6 0A          6 345 DEFB    (Realloc_15+1)-(Realloc_14+1)
-E8A7 0D          6 346 DEFB    (Realloc_16+1)-(Realloc_15+1)
-E8A8 14          6 347 DEFB    (Realloc_17+1)-(Realloc_16+1)
-E8A9 05          6 348 DEFB    (Realloc_18+1)-(Realloc_17+1)
-E8AA 04          6 349 DEFB    (Realloc_19+1)-(Realloc_18+1)
-E8AB 05          6 350 DEFB    (Realloc_20+1)-(Realloc_19+1)
-E8AC 13          6 351 DEFB    (Realloc_21+1)-(Realloc_20+1)
-E8AD 12          6 352 DEFB    (Realloc_22+1)-(Realloc_21+1)
-E8AE 09          6 353 DEFB    (Realloc_23+1)-(Realloc_22+1)
-E8AF 05          6 354 DEFB    (Realloc_24+1)-(Realloc_23+1)
-E8B0 08          6 355 DEFB    (Realloc_25+1)-(Realloc_24+1)
-E8B1 1C          6 356 DEFB    (Realloc_26+1)-(Realloc_25+1)
-E8B2 0A          6 357 DEFB    (Realloc_27+1)-(Realloc_26+1)
-E8B3 03          6 358 DEFB    (Realloc_28+1)-(Realloc_27+1)
-E8B4 04          6 359 DEFB    (Realloc_29+1)-(Realloc_28+1)
-E8B5 09          6 360 DEFB    (Realloc_30+1)-(Realloc_29+1)
-E8B6 0B          6 361 DEFB    (Realloc_31+1)-(Realloc_30+1)
-E8B7 21          6 362 DEFB    (Realloc_32+1)-(Realloc_31+1)
-E8B8 04          6 363 DEFB    (Realloc_33+1)-(Realloc_32+1)
-E8B9 31          6 364 DEFB    (Realloc_34+1)-(Realloc_33+1)
-E8BA 06          6 365 DEFB    (Realloc_35+1)-(Realloc_34+1)
-E8BB 0D          6 366 DEFB    (Realloc_36+1)-(Realloc_35+1)
-E8BC 09          6 367 DEFB    (Realloc_37+1)-(Realloc_36+1)
-E8BD 0A          6 368 DEFB    (Realloc_38+2)-(Realloc_37+1)
-E8BE 04          6 369 DEFB    (Realloc_39+2)-(Realloc_38+2)
-E8BF 03          6 370 DEFB    (Realloc_40+1)-(Realloc_39+2)
-E8C0 05          6 371 DEFB    (Realloc_41+1)-(Realloc_40+1)
-E8C1 03          6 372 DEFB    (Realloc_42+1)-(Realloc_41+1)
-E8C2 04          6 373 DEFB    (Realloc_43+1)-(Realloc_42+1)
-E8C3 03          6 374 DEFB    (Realloc_44+1)-(Realloc_43+1)
-E8C4 0A          6 375 DEFB    (Realloc_45+1)-(Realloc_44+1)
-E8C5 08          6 376 DEFB    (Realloc_46+1)-(Realloc_45+1)
-E8C6 03          6 377 DEFB    (Realloc_47+1)-(Realloc_46+1)
-E8C7 05          6 378 DEFB    (Realloc_48+1)-(Realloc_47+1)
-E8C8 04          6 379 DEFB    (Realloc_49+1)-(Realloc_48+1)
-E8C9 0B          6 380 DEFB    (Realloc_50+1)-(Realloc_49+1)
-E8CA 04          6 381 DEFB    (Realloc_51+1)-(Realloc_50+1)
-E8CB 16          6 382 DEFB    (Realloc_52+1)-(Realloc_51+1)
-E8CC 0E          6 383 DEFB    (Realloc_53+1)-(Realloc_52+1)
-E8CD 26          6 384 DEFB    (Realloc_54+1)-(Realloc_53+1)
-E8CE 14          6 385 DEFB    (Realloc_55+1)-(Realloc_54+1)
-E8CF 31          6 386 DEFB    (Realloc_56+1)-(Realloc_55+1)
-E8D0 04          6 387 DEFB    (Realloc_57+1)-(Realloc_56+1)
-E8D1 05          6 388 DEFB    (Realloc_58+1)-(Realloc_57+1)
-E8D2 07          6 389 DEFB    (Realloc_59+1)-(Realloc_58+1)
-E8D3 0B          6 390 DEFB    (Realloc_60+1)-(Realloc_59+1)
-E8D4 07          6 391 DEFB    (Realloc_61+1)-(Realloc_60+1)
-E8D5 22          6 392 DEFB    (Realloc_62+1)-(Realloc_61+1)
-E8D6 05          6 393 DEFB    (Realloc_63+1)-(Realloc_62+1)
-E8D7 0A          6 394 DEFB    (Realloc_64+1)-(Realloc_63+1)
-E8D8 05          6 395 DEFB    (Realloc_65+1)-(Realloc_64+1)
-E8D9 19          6 396 DEFB    (Realloc_66+1)-(Realloc_65+1)
-E8DA 00          6 397 DEFB    0                           ; End of table
-E8DB 00 00 00 00 6 398 DEFS    100-67                      ; Padding for string buffer and stack
+E4C1             6 1 ; **********************************************************************************************************************
+E4C1             6 2 ; **  Disassembler data                                                                         by Stephen C Cousins  **
+E4C1             6 3 ; **********************************************************************************************************************
+E4C1             6 6 ; Disassembler string table: (DisString)
+E4C1             6 7 ; This contains many string which are not null terminated and have no length 
+E4C1             6 8 ; value. Instead they are tightly packed with the end of each string 
+E4C1             6 9 ; indicated by the last character having bit 7 set.
+E4C1             6 10 DisString:
+E4C1 80          6 11 DEFB    $80                         ; String $00 (empty): FindStringInList counts
+E4C2             6 12 ;  end markers, so string N follows N of them
+E4C2 80          6 13 DEFC    "\0"                        ; String $01 = (empty)
+E4C3             6 14 ; Strings $02 to $0D are operand types: DisWrOperand builds them from
+E4C3             6 15 ; DisOperandTable and never prints them, so they are empty strings ($80)
+E4C3             6 16 ; that only keep the numbering. In SCM they hold the operand names because
+E4C3             6 17 ; its in-line assembler searches this list and reads $80 as end of list.
+E4C3 80          6 18 DEFB    $80                         ; String $02 = n (operand type, never printed)
+E4C4 80          6 19 DEFB    $80                         ; String $03 = (n) (operand type, never printed)
+E4C5 80          6 20 DEFB    $80                         ; String $04 = nn (operand type, never printed)
+E4C6 80          6 21 DEFB    $80                         ; String $05 = (nn) (operand type, never printed)
+E4C7 80          6 22 DEFB    $80                         ; String $06 = r (operand type, never printed)
+E4C8 80          6 23 DEFB    $80                         ; String $07 = r2 (operand type, never printed)
+E4C9 80          6 24 DEFB    $80                         ; String $08 = dd (operand type, never printed)
+E4CA 80          6 25 DEFB    $80                         ; String $09 = qq (operand type, never printed)
+E4CB 80          6 26 DEFB    $80                         ; String $0A = c (operand type, never printed)
+E4CC 80          6 27 DEFB    $80                         ; String $0B = cc (operand type, never printed)
+E4CD 80          6 28 DEFB    $80                         ; String $0C = t (operand type, never printed)
+E4CE 80          6 29 DEFB    $80                         ; String $0D = b (operand type, never printed)
+E4CF 42 43 44 45 6 30 DEFC    "BCDEHL-A"                  ; String $0E = BCDEHL-A
+E4D3 48 4C 2D C1 6 30 
+E4D7 42 43 44 45 6 31 DEFC    "BCDE**SP"                  ; String $0F = BCDE**SP
+E4DB 2A 2A 53 D0 6 31 
+E4DF 42 43 44 45 6 32 DEFC    "BCDE**AF"                  ; String $10 = BCDE**AF
+E4E3 2A 2A 41 C6 6 32 
+E4E7 4E 5A 5A 2E 6 33 DEFC    "NZZ.NCC."                  ; String $11 = NZZ.NCC.
+E4EB 4E 43 43 AE 6 33 
+E4EF 4E 5A 5A 2E 6 34 DEFC    "NZZ.NCC.POPEP.M."          ; String $12 = NZZ.NCC.POPEP.M.
+E4F3 4E 43 43 2E 6 34 
+E4F7 50 4F 50 45 6 34 
+E4FB 50 2E 4D AE 6 34 
+E4FF 30 30 30 38 6 35 DEFC    "0008101820283038"          ; String $13 = 0008101820283038
+E503 31 30 31 38 6 35 
+E507 32 30 32 38 6 35 
+E50B 33 30 33 B8 6 35 
+E50F 30 31 32 33 6 36 DEFC    "01234567"                  ; String $14 = 01234567
+E513 34 35 36 B7 6 36 
+E517 28 48 4C A9 6 37 DEFC    "(HL)"                      ; String $15 = (HL)
+E51B 28 49 58 AB 6 38 DEFC    "(IX+"                      ; String $16 = (IX+
+E51F 28 49 59 AB 6 39 DEFC    "(IY+"                      ; String $17 = (IY+
+E523 48 CC       6 40 DEFC    "HL"                        ; String $18 = HL
+E525 49 D8       6 41 DEFC    "IX"                        ; String $19 = IX
+E527 49 D9       6 42 DEFC    "IY"                        ; String $1A = IY
+E529 4A D2       6 43 DEFC    "JR"                        ; String $1B = JR
+E52B 44 4A 4E DA 6 44 DEFC    "DJNZ"                      ; String $1C = DJNZ
+E52F 52 53 D4    6 45 DEFC    "RST"                       ; String $1D = RST
+E532 4A D0       6 46 DEFC    "JP"                        ; String $1E = JP
+E534 43 41 4C CC 6 47 DEFC    "CALL"                      ; String $1F = CALL
+E538 52 45 D4    6 48 DEFC    "RET"                       ; String $20 = RET
+E53B 52 45 54 C9 6 49 DEFC    "RETI"                      ; String $21 = RETI
+E53F 52 45 54 CE 6 50 DEFC    "RETN"                      ; String $22 = RETN
+E543 C1          6 51 DEFC    "A"                         ; String $23 = A
+E544 28 53 50 A9 6 52 DEFC    "(SP)"                      ; String $24 = (SP)
+E548 41 C6       6 53 DEFC    "AF"                        ; String $25 = AF
+E54A 44 C5       6 54 DEFC    "DE"                        ; String $26 = DE
+E54C B0          6 55 DEFC    "0"                         ; String $27 = 0
+E54D B1          6 56 DEFC    "1"                         ; String $28 = 1
+E54E B2          6 57 DEFC    "2"                         ; String $29 = 2
+E54F 28 42 43 A9 6 58 DEFC    "(BC)"                      ; String $2A = (BC)
+E553 28 44 45 A9 6 59 DEFC    "(DE)"                      ; String $2B = (DE)
+E557 53 D0       6 60 DEFC    "SP"                        ; String $2C = SP
+E559 C9          6 61 DEFC    "I"                         ; String $2D = I
+E55A D2          6 62 DEFC    "R"                         ; String $2E = R
+E55B 28 43 A9    6 63 DEFC    "(C)"                       ; String $2F = (C)
+E55E 41 46 A7    6 64 DEFC    "AF'"                       ; String $30 = AF'
+E561 41 44 C3    6 65 DEFC    "ADC"                       ; String $31 = ADC
+E564 41 44 C4    6 66 DEFC    "ADD"                       ; String $32 = ADD
+E567 41 4E C4    6 67 DEFC    "AND"                       ; String $33 = AND
+E56A 42 49 D4    6 68 DEFC    "BIT"                       ; String $34 = BIT
+E56D 43 43 C6    6 69 DEFC    "CCF"                       ; String $35 = CCF
+E570 43 D0       6 70 DEFC    "CP"                        ; String $36 = CP
+E572 43 50 C4    6 71 DEFC    "CPD"                       ; String $37 = CPD
+E575 43 50 44 D2 6 72 DEFC    "CPDR"                      ; String $38 = CPDR
+E579 43 50 C9    6 73 DEFC    "CPI"                       ; String $39 = CPI
+E57C 43 50 49 D2 6 74 DEFC    "CPIR"                      ; String $3A = CPIR
+E580 43 50 CC    6 75 DEFC    "CPL"                       ; String $3B = CPL
+E583 44 41 C1    6 76 DEFC    "DAA"                       ; String $3C = DAA
+E586 44 45 C3    6 77 DEFC    "DEC"                       ; String $3D = DEC
+E589 44 C9       6 78 DEFC    "DI"                        ; String $3E = DI
+E58B 45 C9       6 79 DEFC    "EI"                        ; String $3F = EI
+E58D 45 D8       6 80 DEFC    "EX"                        ; String $40 = EX
+E58F 45 58 D8    6 81 DEFC    "EXX"                       ; String $41 = EXX
+E592 48 41 4C D4 6 82 DEFC    "HALT"                      ; String $42 = HALT
+E596 49 CD       6 83 DEFC    "IM"                        ; String $43 = IM
+E598 49 CE       6 84 DEFC    "IN"                        ; String $44 = IN
+E59A 49 4E C3    6 85 DEFC    "INC"                       ; String $45 = INC
+E59D 49 4E C4    6 86 DEFC    "IND"                       ; String $46 = IND
+E5A0 49 4E 44 D2 6 87 DEFC    "INDR"                      ; String $47 = INDR
+E5A4 49 4E C9    6 88 DEFC    "INI"                       ; String $48 = INI
+E5A7 49 4E 49 D2 6 89 DEFC    "INIR"                      ; String $49 = INIR
+E5AB 4C C4       6 90 DEFC    "LD"                        ; String $4A = LD
+E5AD 4C 44 C4    6 91 DEFC    "LDD"                       ; String $4B = LDD
+E5B0 4C 44 44 D2 6 92 DEFC    "LDDR"                      ; String $4C = LDDR
+E5B4 4C 44 C9    6 93 DEFC    "LDI"                       ; String $4D = LDI
+E5B7 4C 44 49 D2 6 94 DEFC    "LDIR"                      ; String $4E = LDIR
+E5BB 4E 45 C7    6 95 DEFC    "NEG"                       ; String $4F = NEG
+E5BE 4E 4F D0    6 96 DEFC    "NOP"                       ; String $50 = NOP
+E5C1 4F D2       6 97 DEFC    "OR"                        ; String $51 = OR
+E5C3 4F 54 44 D2 6 98 DEFC    "OTDR"                      ; String $52 = OTDR
+E5C7 4F 54 49 D2 6 99 DEFC    "OTIR"                      ; String $53 = OTIR
+E5CB 4F 55 D4    6 100 DEFC    "OUT"                       ; String $54 = OUT
+E5CE 4F 55 54 C4 6 101 DEFC    "OUTD"                      ; String $55 = OUTD
+E5D2 4F 55 54 C9 6 102 DEFC    "OUTI"                      ; String $56 = OUTI
+E5D6 50 4F D0    6 103 DEFC    "POP"                       ; String $57 = POP
+E5D9 50 55 53 C8 6 104 DEFC    "PUSH"                      ; String $58 = PUSH
+E5DD 52 45 D3    6 105 DEFC    "RES"                       ; String $59 = RES
+E5E0 52 CC       6 106 DEFC    "RL"                        ; String $5A = RL
+E5E2 52 4C C1    6 107 DEFC    "RLA"                       ; String $5B = RLA
+E5E5 52 4C C3    6 108 DEFC    "RLC"                       ; String $5C = RLC
+E5E8 52 4C 43 C1 6 109 DEFC    "RLCA"                      ; String $5D = RLCA
+E5EC 52 4C C4    6 110 DEFC    "RLD"                       ; String $5E = RLD
+E5EF 52 D2       6 111 DEFC    "RR"                        ; String $5F = RR
+E5F1 52 52 C1    6 112 DEFC    "RRA"                       ; String $60 = RRA
+E5F4 52 52 C3    6 113 DEFC    "RRC"                       ; String $61 = RRC
+E5F7 52 52 43 C1 6 114 DEFC    "RRCA"                      ; String $62 = RRCA
+E5FB 52 52 C4    6 115 DEFC    "RRD"                       ; String $63 = RRD
+E5FE 53 42 C3    6 116 DEFC    "SBC"                       ; String $64 = SBC
+E601 53 43 C6    6 117 DEFC    "SCF"                       ; String $65 = SCF
+E604 53 45 D4    6 118 DEFC    "SET"                       ; String $66 = SET
+E607 53 4C C1    6 119 DEFC    "SLA"                       ; String $67 = SLA
+E60A 53 4C CC    6 120 DEFC    "SLL"                       ; String $68 = SLL
+E60D 53 52 C1    6 121 DEFC    "SRA"                       ; String $69 = SRA
+E610 53 52 CC    6 122 DEFC    "SRL"                       ; String $6A = SRL
+E613 53 55 C2    6 123 DEFC    "SUB"                       ; String $6B = SUB
+E616 58 4F D2    6 124 DEFC    "XOR"                       ; String $6C = XOR
+E619 3F 3F 3F BF 6 125 DEFC    "????"                      ; String $6D = ????
+E61D C8          6 126 DEFC    "H"                         ; String $6E = H
+E61E 49 58 C8    6 127 DEFC    "IXH"                       ; String $6F = IXH
+E621 49 59 C8    6 128 DEFC    "IYH"                       ; String $70 = IYH
+E624 CC          6 129 DEFC    "L"                         ; String $71 = L
+E625 49 58 CC    6 130 DEFC    "IXL"                       ; String $72 = IXL
+E628 49 59 CC    6 131 DEFC    "IYL"                       ; String $73 = IYL
+E62B 44 45 46 42 6 132 DEFC    "DEFB $"                    ; String $74 = DEFB $
+E62F 20 A4       6 132 
+E631 2C A4       6 133 DEFC    ",$"                        ; String $75 = ,$
+E633             6 136 ; Instruction table: (DisInst)
+E633             6 137 ; The instruction table definition of the processor's instruction set.
+E633             6 138 ; Each instruction is described by 5 bytes:
+E633             6 139 ;    Byte 0:  Opcode value
+E633             6 140 ;    Byte 1:  Opcode mask
+E633             6 141 ;    Byte 2:  Operation string number
+E633             6 142 ;    Byte 3:  Operand #1 string number, plus bits 6-7 define precode
+E633             6 143 ;    Byte 4:  Operand #2 string number
+E633             6 144 ; The precode values code in bits 6-7 are:
+E633             6 145 ;    00xx xxxx = No precode
+E633             6 146 ;    10xx xxxx = Precode 0xCB
+E633             6 147 ;    11xx xxxx = Precode 0xED
+E633             6 148 ; Precodes are used by the processor's extended instructions
+E633             6 149 DisInst:
+E633 88 F8 31 23 6 150 DEFB    $88, $F8, $31, $23, $07     ; Opcode: $88 - ADC  A   ,r2
+E637 07          6 150 
+E638 CE FF 31 23 6 151 DEFB    $CE, $FF, $31, $23, $02     ; Opcode: $CE - ADC  A   ,n
+E63C 02          6 151 
+E63D 4A CF 31 D8 6 152 DEFB    $4A, $CF, $31, $D8, $08     ; Opcode: $4A - ADC  HL  ,dd
+E641 08          6 152 
+E642 80 F8 32 23 6 153 DEFB    $80, $F8, $32, $23, $07     ; Opcode: $80 - ADD  A   ,r2
+E646 07          6 153 
+E647 C6 FF 32 23 6 154 DEFB    $C6, $FF, $32, $23, $02     ; Opcode: $C6 - ADD  A   ,n
+E64B 02          6 154 
+E64C 09 CF 32 18 6 155 DEFB    $09, $CF, $32, $18, $08     ; Opcode: $09 - ADD  HL  ,dd
+E650 08          6 155 
+E651 A0 F8 33 07 6 156 DEFB    $A0, $F8, $33, $07, $01     ; Opcode: $A0 - AND  r2  ,
+E655 01          6 156 
+E656 E6 FF 33 02 6 157 DEFB    $E6, $FF, $33, $02, $01     ; Opcode: $E6 - AND  n   ,
+E65A 01          6 157 
+E65B 40 C0 34 8D 6 158 DEFB    $40, $C0, $34, $8D, $07     ; Opcode: $40 - BIT  b   ,r2
+E65F 07          6 158 
+E660 C4 C7 1F 0B 6 159 DEFB    $C4, $C7, $1F, $0B, $04     ; Opcode: $C4 - CALL cc  ,nn
+E664 04          6 159 
+E665 CD FF 1F 04 6 160 DEFB    $CD, $FF, $1F, $04, $01     ; Opcode: $CD - CALL nn  ,
+E669 01          6 160 
+E66A 3F FF 35 01 6 161 DEFB    $3F, $FF, $35, $01, $01     ; Opcode: $3F - CCF      ,
+E66E 01          6 161 
+E66F B8 F8 36 07 6 162 DEFB    $B8, $F8, $36, $07, $01     ; Opcode: $B8 - CP   r2  ,
+E673 01          6 162 
+E674 FE FF 36 02 6 163 DEFB    $FE, $FF, $36, $02, $01     ; Opcode: $FE - CP   n   ,
+E678 01          6 163 
+E679 A9 FF 37 C1 6 164 DEFB    $A9, $FF, $37, $C1, $01     ; Opcode: $A9 - CPD      ,
+E67D 01          6 164 
+E67E B9 FF 38 C1 6 165 DEFB    $B9, $FF, $38, $C1, $01     ; Opcode: $B9 - CPDR     ,
+E682 01          6 165 
+E683 A1 FF 39 C1 6 166 DEFB    $A1, $FF, $39, $C1, $01     ; Opcode: $A1 - CPI      ,
+E687 01          6 166 
+E688 B1 FF 3A C1 6 167 DEFB    $B1, $FF, $3A, $C1, $01     ; Opcode: $B1 - CPIR     ,
+E68C 01          6 167 
+E68D 2F FF 3B 01 6 168 DEFB    $2F, $FF, $3B, $01, $01     ; Opcode: $2F - CPL      ,
+E691 01          6 168 
+E692 27 FF 3C 01 6 169 DEFB    $27, $FF, $3C, $01, $01     ; Opcode: $27 - DAA      ,
+E696 01          6 169 
+E697 0B CF 3D 08 6 170 DEFB    $0B, $CF, $3D, $08, $01     ; Opcode: $0B - DEC  dd  ,
+E69B 01          6 170 
+E69C 05 C7 3D 06 6 171 DEFB    $05, $C7, $3D, $06, $01     ; Opcode: $05 - DEC  r   ,
+E6A0 01          6 171 
+E6A1 F3 FF 3E 01 6 172 DEFB    $F3, $FF, $3E, $01, $01     ; Opcode: $F3 - DI       ,
+E6A5 01          6 172 
+E6A6 10 FF 1C 02 6 173 DEFB    $10, $FF, $1C, $02, $01     ; Opcode: $10 - DJNZ n   ,
+E6AA 01          6 173 
+E6AB FB FF 3F 01 6 174 DEFB    $FB, $FF, $3F, $01, $01     ; Opcode: $FB - EI       ,
+E6AF 01          6 174 
+E6B0 E3 FF 40 24 6 175 DEFB    $E3, $FF, $40, $24, $18     ; Opcode: $E3 - EX   (SP),HL
+E6B4 18          6 175 
+E6B5 08 FF 40 25 6 176 DEFB    $08, $FF, $40, $25, $30     ; Opcode: $08 - EX   AF  ,AF'
+E6B9 30          6 176 
+E6BA EB FF 40 26 6 177 DEFB    $EB, $FF, $40, $26, $18     ; Opcode: $EB - EX   DE  ,HL
+E6BE 18          6 177 
+E6BF D9 FF 41 01 6 178 DEFB    $D9, $FF, $41, $01, $01     ; Opcode: $D9 - EXX      ,
+E6C3 01          6 178 
+E6C4 76 FF 42 01 6 179 DEFB    $76, $FF, $42, $01, $01     ; Opcode: $76 - HALT     ,
+E6C8 01          6 179 
+E6C9 46 FF 43 E7 6 180 DEFB    $46, $FF, $43, $E7, $01     ; Opcode: $46 - IM   0   ,
+E6CD 01          6 180 
+E6CE 56 FF 43 E8 6 181 DEFB    $56, $FF, $43, $E8, $01     ; Opcode: $56 - IM   1   ,
+E6D2 01          6 181 
+E6D3 5E FF 43 E9 6 182 DEFB    $5E, $FF, $43, $E9, $01     ; Opcode: $5E - IM   2   ,
+E6D7 01          6 182 
+E6D8 70 FF 44 EF 6 183 DEFB    $70, $FF, $44, $EF, $01     ; Opcode: $70 - IN   (C) ,
+E6DC 01          6 183 
+E6DD 40 C7 44 C6 6 184 DEFB    $40, $C7, $44, $C6, $2F     ; Opcode: $40 - IN   r   ,(C)
+E6E1 2F          6 184 
+E6E2 DB FF 44 23 6 185 DEFB    $DB, $FF, $44, $23, $03     ; Opcode: $DB - IN   A   ,(n)
+E6E6 03          6 185 
+E6E7 03 CF 45 08 6 186 DEFB    $03, $CF, $45, $08, $01     ; Opcode: $03 - INC  dd  ,
+E6EB 01          6 186 
+E6EC 04 C7 45 06 6 187 DEFB    $04, $C7, $45, $06, $01     ; Opcode: $04 - INC  r   ,
+E6F0 01          6 187 
+E6F1 AA FF 46 C1 6 188 DEFB    $AA, $FF, $46, $C1, $01     ; Opcode: $AA - IND      ,
+E6F5 01          6 188 
+E6F6 BA FF 47 C1 6 189 DEFB    $BA, $FF, $47, $C1, $01     ; Opcode: $BA - INDR     ,
+E6FA 01          6 189 
+E6FB A2 FF 48 C1 6 190 DEFB    $A2, $FF, $48, $C1, $01     ; Opcode: $A2 - INI      ,
+E6FF 01          6 190 
+E700 B2 FF 49 C1 6 191 DEFB    $B2, $FF, $49, $C1, $01     ; Opcode: $B2 - INIR     ,
+E704 01          6 191 
+E705 E9 FF 1E 15 6 192 DEFB    $E9, $FF, $1E, $15, $01     ; Opcode: $E9 - JP   (HL),
+E709 01          6 192 
+E70A C2 C7 1E 0B 6 193 DEFB    $C2, $C7, $1E, $0B, $04     ; Opcode: $C2 - JP   cc  ,nn
+E70E 04          6 193 
+E70F C3 FF 1E 04 6 194 DEFB    $C3, $FF, $1E, $04, $01     ; Opcode: $C3 - JP   nn  ,
+E713 01          6 194 
+E714 20 E7 1B 0A 6 195 DEFB    $20, $E7, $1B, $0A, $02     ; Opcode: $20 - JR   c   ,n
+E718 02          6 195 
+E719 18 FF 1B 02 6 196 DEFB    $18, $FF, $1B, $02, $01     ; Opcode: $18 - JR   n   ,
+E71D 01          6 196 
+E71E 40 C0 4A 06 6 197 DEFB    $40, $C0, $4A, $06, $07     ; Opcode: $40 - LD   r   ,r2
+E722 07          6 197 
+E723 02 FF 4A 2A 6 198 DEFB    $02, $FF, $4A, $2A, $23     ; Opcode: $02 - LD   (BC),A
+E727 23          6 198 
+E728 12 FF 4A 2B 6 199 DEFB    $12, $FF, $4A, $2B, $23     ; Opcode: $12 - LD   (DE),A
+E72C 23          6 199 
+E72D 32 FF 4A 05 6 200 DEFB    $32, $FF, $4A, $05, $23     ; Opcode: $32 - LD   (nn),A
+E731 23          6 200 
+E732 22 FF 4A 05 6 201 DEFB    $22, $FF, $4A, $05, $18     ; Opcode: $22 - LD   (nn),HL
+E736 18          6 201 
+E737 43 CF 4A C5 6 202 DEFB    $43, $CF, $4A, $C5, $08     ; Opcode: $43 - LD   (nn),dd
+E73B 08          6 202 
+E73C 0A FF 4A 23 6 203 DEFB    $0A, $FF, $4A, $23, $2A     ; Opcode: $0A - LD   A   ,(BC)
+E740 2A          6 203 
+E741 1A FF 4A 23 6 204 DEFB    $1A, $FF, $4A, $23, $2B     ; Opcode: $1A - LD   A   ,(DE)
+E745 2B          6 204 
+E746 3A FF 4A 23 6 205 DEFB    $3A, $FF, $4A, $23, $05     ; Opcode: $3A - LD   A   ,(nn)
+E74A 05          6 205 
+E74B 2A FF 4A 18 6 206 DEFB    $2A, $FF, $4A, $18, $05     ; Opcode: $2A - LD   HL  ,(nn)
+E74F 05          6 206 
+E750 F9 FF 4A 2C 6 207 DEFB    $F9, $FF, $4A, $2C, $18     ; Opcode: $F9 - LD   SP  ,HL
+E754 18          6 207 
+E755 01 CF 4A 08 6 208 DEFB    $01, $CF, $4A, $08, $04     ; Opcode: $01 - LD   dd  ,nn
+E759 04          6 208 
+E75A 4B CF 4A C8 6 209 DEFB    $4B, $CF, $4A, $C8, $05     ; Opcode: $4B - LD   dd  ,(nn)
+E75E 05          6 209 
+E75F 57 FF 4A E3 6 210 DEFB    $57, $FF, $4A, $E3, $2D     ; Opcode: $57 - LD   A   ,I
+E763 2D          6 210 
+E764 5F FF 4A E3 6 211 DEFB    $5F, $FF, $4A, $E3, $2E     ; Opcode: $5F - LD   A   ,R
+E768 2E          6 211 
+E769 47 FF 4A ED 6 212 DEFB    $47, $FF, $4A, $ED, $23     ; Opcode: $47 - LD   I   ,A
+E76D 23          6 212 
+E76E 4F FF 4A EE 6 213 DEFB    $4F, $FF, $4A, $EE, $23     ; Opcode: $4F - LD   R   ,A
+E772 23          6 213 
+E773 06 C7 4A 06 6 214 DEFB    $06, $C7, $4A, $06, $02     ; Opcode: $06 - LD   r   ,n
+E777 02          6 214 
+E778 A8 FF 4B C1 6 215 DEFB    $A8, $FF, $4B, $C1, $01     ; Opcode: $A8 - LDD      ,
+E77C 01          6 215 
+E77D B8 FF 4C C1 6 216 DEFB    $B8, $FF, $4C, $C1, $01     ; Opcode: $B8 - LDDR     ,
+E781 01          6 216 
+E782 A0 FF 4D C1 6 217 DEFB    $A0, $FF, $4D, $C1, $01     ; Opcode: $A0 - LDI      ,
+E786 01          6 217 
+E787 B0 FF 4E C1 6 218 DEFB    $B0, $FF, $4E, $C1, $01     ; Opcode: $B0 - LDIR     ,
+E78B 01          6 218 
+E78C 44 FF 4F C1 6 219 DEFB    $44, $FF, $4F, $C1, $01     ; Opcode: $44 - NEG      ,
+E790 01          6 219 
+E791 00 FF 50 01 6 220 DEFB    $00, $FF, $50, $01, $01     ; Opcode: $00 - NOP      ,
+E795 01          6 220 
+E796 B0 F8 51 07 6 221 DEFB    $B0, $F8, $51, $07, $01     ; Opcode: $B0 - OR   r2  ,
+E79A 01          6 221 
+E79B F6 FF 51 02 6 222 DEFB    $F6, $FF, $51, $02, $01     ; Opcode: $F6 - OR   n   ,
+E79F 01          6 222 
+E7A0 BB FF 52 C1 6 223 DEFB    $BB, $FF, $52, $C1, $01     ; Opcode: $BB - OTDR     ,
+E7A4 01          6 223 
+E7A5 B3 FF 53 C1 6 224 DEFB    $B3, $FF, $53, $C1, $01     ; Opcode: $B3 - OTIR     ,
+E7A9 01          6 224 
+E7AA 71 FF 54 EF 6 225 DEFB    $71, $FF, $54, $EF, $27     ; Opcode: $71 - OUT  (C) ,0
+E7AE 27          6 225 
+E7AF 41 C7 54 EF 6 226 DEFB    $41, $C7, $54, $EF, $06     ; Opcode: $41 - OUT  (C) ,r
+E7B3 06          6 226 
+E7B4 D3 FF 54 03 6 227 DEFB    $D3, $FF, $54, $03, $23     ; Opcode: $D3 - OUT  (n) ,A
+E7B8 23          6 227 
+E7B9 AB FF 55 C1 6 228 DEFB    $AB, $FF, $55, $C1, $01     ; Opcode: $AB - OUTD     ,
+E7BD 01          6 228 
+E7BE A3 FF 56 C1 6 229 DEFB    $A3, $FF, $56, $C1, $01     ; Opcode: $A3 - OUTI     ,
+E7C2 01          6 229 
+E7C3 C1 CF 57 09 6 230 DEFB    $C1, $CF, $57, $09, $01     ; Opcode: $C1 - POP  qq  ,
+E7C7 01          6 230 
+E7C8 C5 CF 58 09 6 231 DEFB    $C5, $CF, $58, $09, $01     ; Opcode: $C5 - PUSH qq  ,
+E7CC 01          6 231 
+E7CD 80 C0 59 8D 6 232 DEFB    $80, $C0, $59, $8D, $07     ; Opcode: $80 - RES  b   ,r2
+E7D1 07          6 232 
+E7D2 C9 FF 20 01 6 233 DEFB    $C9, $FF, $20, $01, $01     ; Opcode: $C9 - RET      ,
+E7D6 01          6 233 
+E7D7 C0 C7 20 0B 6 234 DEFB    $C0, $C7, $20, $0B, $01     ; Opcode: $C0 - RET  cc  ,
+E7DB 01          6 234 
+E7DC 4D FF 21 C1 6 235 DEFB    $4D, $FF, $21, $C1, $01     ; Opcode: $4D - RETI     ,
+E7E0 01          6 235 
+E7E1 45 FF 22 C1 6 236 DEFB    $45, $FF, $22, $C1, $01     ; Opcode: $45 - RETN     ,
+E7E5 01          6 236 
+E7E6 10 F8 5A 87 6 237 DEFB    $10, $F8, $5A, $87, $01     ; Opcode: $10 - RL   r2  ,
+E7EA 01          6 237 
+E7EB 17 FF 5B 01 6 238 DEFB    $17, $FF, $5B, $01, $01     ; Opcode: $17 - RLA      ,
+E7EF 01          6 238 
+E7F0 00 F8 5C 87 6 239 DEFB    $00, $F8, $5C, $87, $01     ; Opcode: $00 - RLC  r2  ,
+E7F4 01          6 239 
+E7F5 07 FF 5D 01 6 240 DEFB    $07, $FF, $5D, $01, $01     ; Opcode: $07 - RLCA     ,
+E7F9 01          6 240 
+E7FA 6F FF 5E C1 6 241 DEFB    $6F, $FF, $5E, $C1, $01     ; Opcode: $6F - RLD      ,
+E7FE 01          6 241 
+E7FF 18 F8 5F 87 6 242 DEFB    $18, $F8, $5F, $87, $01     ; Opcode: $18 - RR   r2  ,
+E803 01          6 242 
+E804 1F FF 60 01 6 243 DEFB    $1F, $FF, $60, $01, $01     ; Opcode: $1F - RRA      ,
+E808 01          6 243 
+E809 08 F8 61 87 6 244 DEFB    $08, $F8, $61, $87, $01     ; Opcode: $08 - RRC  r2  ,
+E80D 01          6 244 
+E80E 0F FF 62 01 6 245 DEFB    $0F, $FF, $62, $01, $01     ; Opcode: $0F - RRCA     ,
+E812 01          6 245 
+E813 67 FF 63 C1 6 246 DEFB    $67, $FF, $63, $C1, $01     ; Opcode: $67 - RRD      ,
+E817 01          6 246 
+E818 C7 C7 1D 0C 6 247 DEFB    $C7, $C7, $1D, $0C, $01     ; Opcode: $C7 - RST  t   ,
+E81C 01          6 247 
+E81D 98 F8 64 23 6 248 DEFB    $98, $F8, $64, $23, $07     ; Opcode: $98 - SBC  A   ,r2
+E821 07          6 248 
+E822 DE FF 64 23 6 249 DEFB    $DE, $FF, $64, $23, $02     ; Opcode: $DE - SBC  A   ,n
+E826 02          6 249 
+E827 42 CF 64 D8 6 250 DEFB    $42, $CF, $64, $D8, $08     ; Opcode: $42 - SBC  HL  ,dd
+E82B 08          6 250 
+E82C 37 FF 65 01 6 251 DEFB    $37, $FF, $65, $01, $01     ; Opcode: $37 - SCF      ,
+E830 01          6 251 
+E831 C0 C0 66 8D 6 252 DEFB    $C0, $C0, $66, $8D, $07     ; Opcode: $C0 - SET  b   ,r2
+E835 07          6 252 
+E836 20 F8 67 87 6 253 DEFB    $20, $F8, $67, $87, $01     ; Opcode: $20 - SLA  r2  ,
+E83A 01          6 253 
+E83B 30 F8 68 87 6 254 DEFB    $30, $F8, $68, $87, $01     ; Opcode: $30 - SLL  r2  ,
+E83F 01          6 254 
+E840 28 F8 69 87 6 255 DEFB    $28, $F8, $69, $87, $01     ; Opcode: $28 - SRA  r2  ,
+E844 01          6 255 
+E845 38 F8 6A 87 6 256 DEFB    $38, $F8, $6A, $87, $01     ; Opcode: $38 - SRL  r2  ,
+E849 01          6 256 
+E84A 90 F8 6B 07 6 257 DEFB    $90, $F8, $6B, $07, $01     ; Opcode: $90 - SUB  r2  ,
+E84E 01          6 257 
+E84F D6 FF 6B 02 6 258 DEFB    $D6, $FF, $6B, $02, $01     ; Opcode: $D6 - SUB  n   ,
+E853 01          6 258 
+E854 A8 F8 6C 07 6 259 DEFB    $A8, $F8, $6C, $07, $01     ; Opcode: $A8 - XOR  r2  ,
+E858 01          6 259 
+E859 EE FF 6C 02 6 260 DEFB    $EE, $FF, $6C, $02, $01     ; Opcode: $EE - XOR  n   ,
+E85D 01          6 260 
+E85E 00 00 6D 01 6 261 DEFB    $00, $00, $6D, $01, $01     ; Opcode: $00 - ????     ,
+E862 01          6 261 
+E863 00 00 6D C1 6 262 DEFB    $00, $00, $6D, $C1, $01     ; Opcode: $00 - ????     ,
+E867 01          6 262 
+E868             6 265 ; Operand table:
+E868             6 266 ;   Index into table is the operand string number 1 to 13)
+E868             6 267 ;   Contents: Substitution string number, function bits BIILMM
+E868             6 268 ;
+E868             6 269 ; Op  String  Offset  Bracket  Immediate  Substitue     subsLen  subsMask  ->  BIILMM
+E868             6 270 ;  1  =""     +0      No       No   (00)  No                n/a  n/a           000000
+E868             6 271 ;  2  ="n"    +1      No       Byte (10)  No                n/a  n/a           010000
+E868             6 272 ;  3  ="(n)"  +1      Yes      Byte (10)  No                n/a  n/a           110000
+E868             6 273 ;  4  ="nn"   +2      No       Word (11)  No                n/a  n/a           011000
+E868             6 274 ;  5  ="(nn)" +2      Yes      Word (11)  No                n/a  n/a           111000
+E868             6 275 ;  6  ="r"    +0      No       No   (00)  "BCDEHL-A"          1  0x38 (11)     000011
+E868             6 276 ;  7  ="r2"   +0      No       No   (00)  "BCDEHL-A"          1  0x07 (00)     000000
+E868             6 277 ;  8  ="dd"   +0      No       No   (00)  "BCDEHLSP"          2  0x30 (10)     000110
+E868             6 278 ;  9  ="qq"   +0      No       No   (00)  "BCDEHLAF"          2  0x30 (10)     000110
+E868             6 279 ; 10  ="c"    +0      No       No   (00)  "NZZ NCC "          2  0x18 (01)     000101
+E868             6 280 ; 11  ="cc"   +0      No       No   (00)  "NZZ NCC POPEP M "  2  0x38 (11)     000111
+E868             6 281 ; 12  ="t"    +0      No       No   (00)  "0008101820283038"  2  0x38 (11)     000111
+E868             6 282 ; 13  ="b"    +0      No       No   (00)  "01234567"          1  0x38 (11)     000011
+E868             6 283 ; Each table entry is coded with the string number plus a byte containing BIILMM bits
+E868             6 284 ; Length bit is hi for strings with two character substitutions
+E868             6 285 DisOperandTable:
+E868 00 00       6 286 DEFB    $00, $00                    ; 0b000000 ;Operand  1 = ""
+E86A 00 10       6 287 DEFB    $00, $10                    ; 0b010000 ;Operand  2 = "n"
+E86C 00 30       6 288 DEFB    $00, $30                    ; 0b110000 ;Operand  3 = "(n)"
+E86E 00 18       6 289 DEFB    $00, $18                    ; 0b011000 ;Operand  4 = "nn"
+E870 00 38       6 290 DEFB    $00, $38                    ; 0b111000 ;Operand  5 = "(nn)"
+E872 0E 03       6 291 DEFB    $0E, $03                    ; 0b000011 ;Operand  6 = "r"
+E874 0E 00       6 292 DEFB    $0E, $00                    ; 0b000000 ;Operand  7 = "r2"
+E876 0F 06       6 293 DEFB    $0F, $06                    ; 0b000110 ;Operand  8 = "dd"
+E878 10 06       6 294 DEFB    $10, $06                    ; 0b000110 ;Operand  9 = "qq"
+E87A 11 05       6 295 DEFB    $11, $05                    ; 0b000101 ;Operand 10 = "c"
+E87C 12 07       6 296 DEFB    $12, $07                    ; 0b000111 ;Operand 11 = "cc"
+E87E 13 07       6 297 DEFB    $13, $07                    ; 0b000111 ;Operand 12 = "t"
+E880 14 03       6 298 DEFB    $14, $03                    ; 0b000011 ;Operand 13 = "b"
+E882             6 301 ; Mask table
+E882             6 302 ; These are the masks used to separate token values such as register "BCDEHL-A"
+E882             6 303 ; The index into the table is coded in the two mask bits from the above table.
+E882             6 304 DisMaskTable:
+E882 07          6 305 DEFB    $07                         ; Mask type 0
+E883 18          6 306 DEFB    $18                         ; Mask type 1
+E884 30          6 307 DEFB    $30                         ; Mask type 2
+E885 38          6 308 DEFB    $38                         ; Mask type 3
+E886             6 311 ; **********************************************************************************************************************
+E886             6 312 ; **  Added by Antonio Luque for ZX Spectrum disASM                                                                   **
+E886             6 313 ; **********************************************************************************************************************
+E886             6 315 ; Strings
+E886             6 316 StrLabels:
+E886 66 72 6F 6D 6 317 DEFM    "from: $"
+E88A 3A 20 24    6 317 
+E88D 20 20 74 6F 6 318 DEFM    "  to: $"
+E891 3A 20 24    6 318 
+E894             6 321 ; Relative reallocation addresses: one byte per entry, with the distance from
+E894             6 322 ; the previous one (the first entry is the offset from START), 0 = end.
+E894             6 323 ; ** Realloc_X tags are numbered in memory order (Reallocation.z80asm first,
+E894             6 324 ; then the files in the order they are included) and entries MUST follow
+E894             6 325 ; that order: a tag out of order gives a negative distance and breaks the
+E894             6 326 ; reallocation without any assembler error. Renumber when adding a tag. **
+E894             6 327 ; This space is reused for the string buffer (up to 34 bytes) and the
+E894             6 328 ; internal stack (up to 48 bytes), so it is padded to 100 bytes.
+E894             6 329 Realloc_Addrs:
+E894             6 330 kStrBuffer:
+E894 22          6 331 DEFB    Realloc_1-START+1           ; First: offset from START
+E895 03          6 332 DEFB    (Realloc_2+1)-(Realloc_1+1)
+E896 03          6 333 DEFB    (Realloc_3+1)-(Realloc_2+1)
+E897 08          6 334 DEFB    (Realloc_4+1)-(Realloc_3+1)
+E898 04          6 335 DEFB    (Realloc_5+2)-(Realloc_4+1)
+E899 05          6 336 DEFB    (Realloc_6+1)-(Realloc_5+2)
+E89A 03          6 337 DEFB    (Realloc_7+1)-(Realloc_6+1)
+E89B 27          6 338 DEFB    (Realloc_8+1)-(Realloc_7+1)
+E89C 82          6 339 DEFB    (Realloc_9+1)-(Realloc_8+1)
+E89D 05          6 340 DEFB    (Realloc_10+1)-(Realloc_9+1)
+E89E 15          6 341 DEFB    (Realloc_11+1)-(Realloc_10+1)
+E89F 09          6 342 DEFB    (Realloc_12+1)-(Realloc_11+1)
+E8A0 12          6 343 DEFB    (Realloc_13+1)-(Realloc_12+1)
+E8A1 2B          6 344 DEFB    (Realloc_14+1)-(Realloc_13+1)
+E8A2 0A          6 345 DEFB    (Realloc_15+1)-(Realloc_14+1)
+E8A3 0D          6 346 DEFB    (Realloc_16+1)-(Realloc_15+1)
+E8A4 14          6 347 DEFB    (Realloc_17+1)-(Realloc_16+1)
+E8A5 05          6 348 DEFB    (Realloc_18+1)-(Realloc_17+1)
+E8A6 04          6 349 DEFB    (Realloc_19+1)-(Realloc_18+1)
+E8A7 05          6 350 DEFB    (Realloc_20+1)-(Realloc_19+1)
+E8A8 13          6 351 DEFB    (Realloc_21+1)-(Realloc_20+1)
+E8A9 12          6 352 DEFB    (Realloc_22+1)-(Realloc_21+1)
+E8AA 09          6 353 DEFB    (Realloc_23+1)-(Realloc_22+1)
+E8AB 05          6 354 DEFB    (Realloc_24+1)-(Realloc_23+1)
+E8AC 08          6 355 DEFB    (Realloc_25+1)-(Realloc_24+1)
+E8AD 1B          6 356 DEFB    (Realloc_26+1)-(Realloc_25+1)
+E8AE 09          6 357 DEFB    (Realloc_27+1)-(Realloc_26+1)
+E8AF 03          6 358 DEFB    (Realloc_28+1)-(Realloc_27+1)
+E8B0 04          6 359 DEFB    (Realloc_29+1)-(Realloc_28+1)
+E8B1 09          6 360 DEFB    (Realloc_30+1)-(Realloc_29+1)
+E8B2 0B          6 361 DEFB    (Realloc_31+1)-(Realloc_30+1)
+E8B3 21          6 362 DEFB    (Realloc_32+1)-(Realloc_31+1)
+E8B4 04          6 363 DEFB    (Realloc_33+1)-(Realloc_32+1)
+E8B5 31          6 364 DEFB    (Realloc_34+1)-(Realloc_33+1)
+E8B6 06          6 365 DEFB    (Realloc_35+1)-(Realloc_34+1)
+E8B7 0D          6 366 DEFB    (Realloc_36+1)-(Realloc_35+1)
+E8B8 09          6 367 DEFB    (Realloc_37+1)-(Realloc_36+1)
+E8B9 0A          6 368 DEFB    (Realloc_38+2)-(Realloc_37+1)
+E8BA 04          6 369 DEFB    (Realloc_39+2)-(Realloc_38+2)
+E8BB 03          6 370 DEFB    (Realloc_40+1)-(Realloc_39+2)
+E8BC 05          6 371 DEFB    (Realloc_41+1)-(Realloc_40+1)
+E8BD 03          6 372 DEFB    (Realloc_42+1)-(Realloc_41+1)
+E8BE 04          6 373 DEFB    (Realloc_43+1)-(Realloc_42+1)
+E8BF 03          6 374 DEFB    (Realloc_44+1)-(Realloc_43+1)
+E8C0 0A          6 375 DEFB    (Realloc_45+1)-(Realloc_44+1)
+E8C1 08          6 376 DEFB    (Realloc_46+1)-(Realloc_45+1)
+E8C2 03          6 377 DEFB    (Realloc_47+1)-(Realloc_46+1)
+E8C3 05          6 378 DEFB    (Realloc_48+1)-(Realloc_47+1)
+E8C4 04          6 379 DEFB    (Realloc_49+1)-(Realloc_48+1)
+E8C5 0B          6 380 DEFB    (Realloc_50+1)-(Realloc_49+1)
+E8C6 04          6 381 DEFB    (Realloc_51+1)-(Realloc_50+1)
+E8C7 16          6 382 DEFB    (Realloc_52+1)-(Realloc_51+1)
+E8C8 0E          6 383 DEFB    (Realloc_53+1)-(Realloc_52+1)
+E8C9 26          6 384 DEFB    (Realloc_54+1)-(Realloc_53+1)
+E8CA 14          6 385 DEFB    (Realloc_55+1)-(Realloc_54+1)
+E8CB 31          6 386 DEFB    (Realloc_56+1)-(Realloc_55+1)
+E8CC 03          6 387 DEFB    (Realloc_57+1)-(Realloc_56+1)
+E8CD 05          6 388 DEFB    (Realloc_58+1)-(Realloc_57+1)
+E8CE 07          6 389 DEFB    (Realloc_59+1)-(Realloc_58+1)
+E8CF 0B          6 390 DEFB    (Realloc_60+1)-(Realloc_59+1)
+E8D0 07          6 391 DEFB    (Realloc_61+1)-(Realloc_60+1)
+E8D1 21          6 392 DEFB    (Realloc_62+1)-(Realloc_61+1)
+E8D2 05          6 393 DEFB    (Realloc_63+1)-(Realloc_62+1)
+E8D3 0A          6 394 DEFB    (Realloc_64+1)-(Realloc_63+1)
+E8D4 05          6 395 DEFB    (Realloc_65+1)-(Realloc_64+1)
+E8D5 19          6 396 DEFB    (Realloc_66+1)-(Realloc_65+1)
+E8D6 00          6 397 DEFB    0                           ; End of table
+E8D7 00 00 00 00 6 398 DEFS    100-67                      ; Padding for string buffer and stack
+E8DB 00 00 00 00 6 398 
 E8DF 00 00 00 00 6 398 
 E8E3 00 00 00 00 6 398 
 E8E7 00 00 00 00 6 398 
 E8EB 00 00 00 00 6 398 
 E8EF 00 00 00 00 6 398 
 E8F3 00 00 00 00 6 398 
-E8F7 00 00 00 00 6 398 
-E8FB 00          6 398 
-E8FC             6 399 ; The stack begins here
-E8FC             6 400 END
+E8F7 00          6 398 
+E8F8             6 399 ; The stack begins here
+E8F8             6 400 END
