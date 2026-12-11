@@ -436,7 +436,12 @@ Extend:
                     or      a                           ; Is this an index instruction?
                     ld      a, b                        ; Prepare to read primary opcode
                     jr      z, ExNoIndx                 ; No, so skip
-                    inc     a                           ; Yes, skip index displacement byte
+                    bit     5, e                        ; Yes, is the prefix ED? (CB has bit 5 = 0)
+                    jr      z, ExIndxCB                 ; No, CB: go skip displacement byte
+                    ld      (hl), 0                     ; Yes, DD/FD ED: index prefix is ignored
+                    jr      ExNoIndx
+ExIndxCB:
+                    inc     a                           ; Skip index displacement byte
 ExNoIndx:
 Realloc_54          call    DisGetOpcode-START
 ; DD/FD CB d xx: always disassemble as (IX/IY+d); the register copy is added later
@@ -452,6 +457,10 @@ Realloc_54          call    DisGetOpcode-START
                     and     %11111000                   ; Force register field
                     or      %00000110                   ;  to (HL)
 NotExtend:
+                    cp      $EB                         ; EX DE,HL? (not affected by DD/FD)
+                    jr      nz, NotExDeHL               ; No, so skip
+                    ld      (hl), 0                     ; Yes, index prefix is ignored
+NotExDeHL:
                     ld      d, a                        ; Remember instruction's primary opcode
 Realloc_55          ld      (iDisOpcode-START+1), a     ; Store primary opcode
 
@@ -559,14 +568,9 @@ Realloc_65          call    StrWrChar-START
 ;   On exit:  A = Opcode
 ;             BC DE HL IX IY I AF' BC' DE' HL' preserved
 DisGetOpcode:
-                    push    bc                          ; Store registers
-                    push    iy
-                    ld      c, a                        ; Offset from start of instruction
-                    ld      b, 0                        ; Clear hi byte ready for addition
-                    add     iy, bc                      ; Calculate location of opcode
-                    ld      a, (iy+0)                   ; Get opcode from memory
-                    pop     iy                          ; Restore registers
-                    pop     bc
+Realloc_66          ld      (iGetOpcode-START+2), a     ; Set offset as displacement of next instruction
+iGetOpcode:
+                    ld      a, (iy+0)                   ; Get opcode (displacement self-modified)
                     ret
 
 ; Disassembler: How it works...

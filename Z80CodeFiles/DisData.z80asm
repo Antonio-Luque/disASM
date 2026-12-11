@@ -177,9 +177,9 @@ DisInst:
                     DEFB    $EB, $FF, $40, $26, $18     ; Opcode: $EB - EX   DE  ,HL
                     DEFB    $D9, $FF, $41, $01, $01     ; Opcode: $D9 - EXX      ,
                     DEFB    $76, $FF, $42, $01, $01     ; Opcode: $76 - HALT     ,
-                    DEFB    $46, $FF, $43, $E7, $01     ; Opcode: $46 - IM   0   ,
-                    DEFB    $56, $FF, $43, $E8, $01     ; Opcode: $56 - IM   1   ,
-                    DEFB    $5E, $FF, $43, $E9, $01     ; Opcode: $5E - IM   2   ,
+                    DEFB    $46, $DF, $43, $E7, $01     ; Opcode: $46 - IM   0   ,    (also $66)
+                    DEFB    $56, $DF, $43, $E8, $01     ; Opcode: $56 - IM   1   ,    (also $76)
+                    DEFB    $5E, $DF, $43, $E9, $01     ; Opcode: $5E - IM   2   ,    (also $7E)
                     DEFB    $70, $FF, $44, $EF, $01     ; Opcode: $70 - IN   (C) ,
                     DEFB    $40, $C7, $44, $C6, $2F     ; Opcode: $40 - IN   r   ,(C)
                     DEFB    $DB, $FF, $44, $23, $03     ; Opcode: $DB - IN   A   ,(n)
@@ -216,7 +216,7 @@ DisInst:
                     DEFB    $B8, $FF, $4C, $C1, $01     ; Opcode: $B8 - LDDR     ,
                     DEFB    $A0, $FF, $4D, $C1, $01     ; Opcode: $A0 - LDI      ,
                     DEFB    $B0, $FF, $4E, $C1, $01     ; Opcode: $B0 - LDIR     ,
-                    DEFB    $44, $FF, $4F, $C1, $01     ; Opcode: $44 - NEG      ,
+                    DEFB    $44, $C7, $4F, $C1, $01     ; Opcode: $44 - NEG      ,    (also $4C,$54,$5C,$64,$6C,$74,$7C)
                     DEFB    $00, $FF, $50, $01, $01     ; Opcode: $00 - NOP      ,
                     DEFB    $B0, $F8, $51, $07, $01     ; Opcode: $B0 - OR   r2  ,
                     DEFB    $F6, $FF, $51, $02, $01     ; Opcode: $F6 - OR   n   ,
@@ -233,7 +233,8 @@ DisInst:
                     DEFB    $C9, $FF, $20, $01, $01     ; Opcode: $C9 - RET      ,
                     DEFB    $C0, $C7, $20, $0B, $01     ; Opcode: $C0 - RET  cc  ,
                     DEFB    $4D, $FF, $21, $C1, $01     ; Opcode: $4D - RETI     ,
-                    DEFB    $45, $FF, $22, $C1, $01     ; Opcode: $45 - RETN     ,
+                    DEFB    $45, $C7, $22, $C1, $01     ; Opcode: $45 - RETN     ,    (also $55,$5D,$65,$6D,$75,$7D;
+                                                        ;  RETI $4D must stay before this entry)
                     DEFB    $10, $F8, $5A, $87, $01     ; Opcode: $10 - RL   r2  ,
                     DEFB    $17, $FF, $5B, $01, $01     ; Opcode: $17 - RLA      ,
                     DEFB    $00, $F8, $5C, $87, $01     ; Opcode: $00 - RLC  r2  ,
@@ -394,7 +395,9 @@ kStrBuffer:
                     DEFB    (Realloc_64+1)-(Realloc_63+1)
                     DEFB    (Realloc_65+1)-(Realloc_64+1)
                     DEFB    (Realloc_66+1)-(Realloc_65+1)
+                    DEFB    (Realloc_67+1)-(Realloc_66+1)
                     DEFB    0                           ; End of table
-                    DEFS    100-67                      ; Padding for string buffer and stack
+                    DEFS    100-($-Realloc_Addrs)       ; Padding for string buffer and stack
+                                                        ;  (the whole area is always 100 bytes)
                                                         ; The stack begins here
 END

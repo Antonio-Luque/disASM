@@ -6,17 +6,18 @@ A Z80 disassembler for the ZX Spectrum, written in Z80 assembly. Based on the Di
 ### Features:
 - Relocatable: can be loaded at any address above RAMTOP.
 - Uses an internal stack.
-- Needs less than 2 Kbytes of RAM (2040 bytes).
+- Needs less than 2 Kbytes of RAM (2046 bytes).
 - Recognizes all documented Z80 instructions and the undocumented ones:
   - Instructions using the IXH, IXL, IYH and IYL registers (e.g. `LD IXH,IXL`).
   - `SLL`.
   - `DD CB` / `FD CB` instructions that also copy the result to a register (e.g. `RLC (IX+$05),B`).
   - `IN (C)` and `OUT (C),0`.
+  - Duplicates of `NEG`, `RETN` and `IM` with the `ED` prefix.
 - Shows the destination address of `JR` and `DJNZ` instructions.
 - Data mode: shows memory as `DEFB` bytes (e.g. `DEFB $3E,$12,$C9`) instead of instructions.
  
 ### Usage:
-1. CLEAR \<address\>-1 (default: CLEAR 57599)
+1. CLEAR \<address\>-1 (recommended, default: CLEAR 57599)
 2. LOAD ""CODE \<address\> (default: 57600)
 3. RANDOMIZE USR \<address\>
 4. Input the "from" address to start disassembly and the "to" address to end disassembly, in hexadecimal (up to 4 digits; press ENTER if you type fewer, e.g. 38 ENTER for $0038). DELETE removes the last digit typed and BREAK cancels the input.
