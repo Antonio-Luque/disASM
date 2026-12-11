@@ -325,7 +325,7 @@ Realloc_39          ld      (iStrStart-START+1), de     ; Initialise string for 
 Realloc_40          ld      a, (iCursor-START+1)        ; Get mode (cursor letter)
                     cp      'D'                         ; Data mode?
 Realloc_41          call    nz, DisWrMnemonic-START     ; No, disassembly mnemonic pointed by HL
-Realloc_42          call    z, DisWrData-START          ; Yes, write data bytes (DEFB)
+Realloc_42          call    z, DisWrData-START          ; Yes, write data bytes (DEFB) (DisWrMnemonic always returns NZ)
 
 ; Add disassembly address and opcodes
                     ld      b, a                        ; B = instruction length (loop counter)
