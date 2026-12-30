@@ -33,6 +33,7 @@ The project was developed with SpectNetIDE. The source code also assembles uncha
 ### Credits and license:
 - Disassembler support: Small Computer Monitor (SCM) by Stephen C Cousins.
 - Reallocation and address input routines: adapted from MONS v4.1, HiSoft Devpac, (C) 1983 HiSoft.
+- ZX Spectrum 48K ROM, (C) 1982 Sinclair Research Ltd, now owned by Amstrad. It is included unmodified for use with the emulator of the development environment. Amstrad have kindly given their permission for the redistribution of their copyrighted material but retain that copyright.
 - ZX Spectrum adaptation: Antonio Luque.
  
 disASM is free software for non-commercial use. See [LICENSE](LICENSE) for details.
