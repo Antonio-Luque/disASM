@@ -602,7 +602,7 @@ E376 ED 53 15 01 4 324 Realloc_39          ld      (iStrStart-START+1), de     ;
 E37A 3A 8C 00    4 325 Realloc_40          ld      a, (iCursor-START+1)        ; Get mode (cursor letter)
 E37D FE 44       4 326 cp      'D'                         ; Data mode?
 E37F C4 D3 02    4 327 Realloc_41          call    nz, DisWrMnemonic-START     ; No, disassembly mnemonic pointed by HL
-E382 CC AE 02    4 328 Realloc_42          call    z, DisWrData-START          ; Yes, write data bytes (DEFB)
+E382 CC AE 02    4 328 Realloc_42          call    z, DisWrData-START          ; Yes, write data bytes (DEFB) (DisWrMnemonic always returns NZ)
 E385             4 330 ; Add disassembly address and opcodes
 E385 47          4 331 ld      b, a                        ; B = instruction length (loop counter)
 E386 11 9A 07    4 333 Realloc_43          ld      de, kStrBuffer-START        ; DE points to the string for opcodes
